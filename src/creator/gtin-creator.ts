@@ -1,4 +1,4 @@
-import type { NumericIdentifierTypes } from "../numeric-identifier-type.js";
+import type { GTINTypes } from "../gtin-type.js";
 import type { PrefixTypes } from "../prefix-type.js";
 import type { BaseGTINCreator } from "./base-gtin-creator.js";
 
@@ -29,5 +29,5 @@ export interface GTINCreators {
     /**
      * GTIN creator.
      */
-    readonly [NumericIdentifierTypes.GTIN]: GTINCreator;
+    readonly [GTINTypes.GTIN]: GTINCreator;
 }
