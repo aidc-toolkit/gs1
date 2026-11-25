@@ -11,41 +11,53 @@ import {
     ConcreteNonSerializableNumericIdentifierCreator
 } from "./concrete-non-serializable-numeric-identifier-creator.js";
 import { ConcreteSerializableNumericIdentifierCreator } from "./concrete-serializable-numeric-identifier-creator.js";
+import type { GTINCreator } from "./gtin-creator.js";
 import type { IdentifierCreators } from "./identifier-creator.js";
+import type { CPIDCreator, GIAICreator, GINCCreator, GMNCreator } from "./non-numeric-identifier-creator.js";
+import type {
+    GLNCreator,
+    GSINCreator,
+    GSRNCreator,
+    SSCCCreator
+} from "./non-serializable-numeric-identifier-creator.js";
+import type { GCNCreator, GDTICreator, GRAICreator } from "./serializable-numeric-identifier-creator.js";
 
 /**
- * Identifier creator manager. Wraps around a {@linkcode PrefixProvider} to instantiate and cache identifier creators.
+ * Identifier creator manager. Constructs identifier creators as needed for a given {@linkcode PrefixProvider}, which is
+ * provided via the {@linkcode IdentifierCreatorManager.prefixProvider} property by a derived class.
+ *
+ * The preferred approach to identifier creation is the {@link PrefixManager | prefix manager} class, which guarantees
+ * normalization of the prefix and manages tweaks for sparse creation. This class should be extended and used only when
+ * there is a strong case for an alternate approach.
  */
-export class IdentifierCreatorManager {
-    /**
-     * Prefix provider on which to base identifier creators.
-     */
-    readonly #prefixProvider: PrefixProvider;
-
-    /**
-     * Callback if any when identifier creator is instantiated or {@linkcode IdentifierCreatorManager.reinitializeAll}
-     * is called.
-     */
-    readonly #initializationCallback: ((identifierCreator: IdentifierCreators[IdentifierType]) => void) | undefined;
-
+export abstract class IdentifierCreatorManager {
     /**
      * Cached identifier creators.
      */
     readonly #identifierCreators: Partial<IdentifierCreators> = {};
-    
+
     /**
-     * Constructor.
-     *
-     * @param prefixProvider
-     * Prefix provider on which to base identifier creators.
-     *
-     * @param initializationCallback
-     * Callback if any when identifier creator is instantiated or {@linkcode IdentifierCreatorManager.reinitializeAll}
-     * is called.
+     * Prefix provider.
      */
-    constructor(prefixProvider: PrefixProvider, initializationCallback?: (identifierCreator: IdentifierCreators[IdentifierType]) => void) {
-        this.#prefixProvider = prefixProvider;
-        this.#initializationCallback = initializationCallback;
+    protected abstract get prefixProvider(): PrefixProvider;
+
+    /**
+     * Initialize an identifier creator after construction and on reinitialize all.
+     *
+     * @param identifierCreator
+     * Identifier creator.
+     */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Default implementation does nothing.
+    protected initialize(identifierCreator: IdentifierCreators[IdentifierType]): void {
+    }
+
+    /**
+     * Reinitialize all instantiated identifier creators.
+     */
+    protected reinitializeAll(): void {
+        for (const identifierCreator of Object.values(this.#identifierCreators)) {
+            this.initialize(identifierCreator);
+        }
     }
 
     /**
@@ -57,11 +69,11 @@ export class IdentifierCreatorManager {
      * @returns
      * Identifier creator.
      */
-    get<TIdentifierType extends IdentifierType>(identifierType: TIdentifierType): IdentifierCreators[TIdentifierType] {
+    getIdentifierCreator<TIdentifierType extends IdentifierType>(identifierType: TIdentifierType): IdentifierCreators[TIdentifierType] {
         let identifierCreator: IdentifierCreators[IdentifierType] | undefined = this.#identifierCreators[identifierType];
 
         if (identifierCreator === undefined) {
-            const prefixProvider = this.#prefixProvider;
+            const prefixProvider = this.prefixProvider;
 
             if (identifierType === IdentifierTypes.GTIN) {
                 identifierCreator = new ConcreteGTINCreator(prefixProvider);
@@ -84,26 +96,97 @@ export class IdentifierCreatorManager {
                 }
             }
 
-            if (this.#initializationCallback !== undefined) {
-                this.#initializationCallback(identifierCreator);
-            }
+            this.initialize(identifierCreator);
 
             // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Types are known to match.
             this.#identifierCreators[identifierType] = identifierCreator as IdentifierCreators[TIdentifierType];
         }
-        
+
         // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Types are known to match.
         return identifierCreator as IdentifierCreators[TIdentifierType];
     }
 
     /**
-     * Reinitialize all instantiated identifier creators by calling the initialization callback if any.
+     * GTIN creator.
      */
-    reinitializeAll(): void {
-        if (this.#initializationCallback !== undefined) {
-            for (const identifierCreator of Object.values(this.#identifierCreators)) {
-                this.#initializationCallback(identifierCreator);
-            }
-        }
+    get gtinCreator(): GTINCreator {
+        return this.getIdentifierCreator(IdentifierTypes.GTIN);
+    }
+
+    /**
+     * GLN creator.
+     */
+    get glnCreator(): GLNCreator {
+        return this.getIdentifierCreator(IdentifierTypes.GLN);
+    }
+
+    /**
+     * SSCC creator.
+     */
+    get ssccCreator(): SSCCCreator {
+        return this.getIdentifierCreator(IdentifierTypes.SSCC);
+    }
+
+    /**
+     * GRAI creator.
+     */
+    get graiCreator(): GRAICreator {
+        return this.getIdentifierCreator(IdentifierTypes.GRAI);
+    }
+
+    /**
+     * GIAI creator.
+     */
+    get giaiCreator(): GIAICreator {
+        return this.getIdentifierCreator(IdentifierTypes.GIAI);
+    }
+
+    /**
+     * GSRN creator.
+     */
+    get gsrnCreator(): GSRNCreator {
+        return this.getIdentifierCreator(IdentifierTypes.GSRN);
+    }
+
+    /**
+     * GDTI creator.
+     */
+    get gdtiCreator(): GDTICreator {
+        return this.getIdentifierCreator(IdentifierTypes.GDTI);
+    }
+
+    /**
+     * GINC creator.
+     */
+    get gincCreator(): GINCCreator {
+        return this.getIdentifierCreator(IdentifierTypes.GINC);
+    }
+
+    /**
+     * GSIN creator.
+     */
+    get gsinCreator(): GSINCreator {
+        return this.getIdentifierCreator(IdentifierTypes.GSIN);
+    }
+
+    /**
+     * GCN creator.
+     */
+    get gcnCreator(): GCNCreator {
+        return this.getIdentifierCreator(IdentifierTypes.GCN);
+    }
+
+    /**
+     * CPID creator.
+     */
+    get cpidCreator(): CPIDCreator {
+        return this.getIdentifierCreator(IdentifierTypes.CPID);
+    }
+
+    /**
+     * GMN creator.
+     */
+    get gmnCreator(): GMNCreator {
+        return this.getIdentifierCreator(IdentifierTypes.GMN);
     }
 }

@@ -1,17 +1,13 @@
-import { type IdentifierType, IdentifierTypes } from "../identifier-type.js";
+import type { IdentifierType } from "../identifier-type.js";
 import type { NumericIdentifierType } from "../numeric-identifier-type.js";
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Used in JSDoc.
 import { type PrefixType, PrefixTypes } from "../prefix-type.js";
 import { type PrefixProvider, PrefixValidator } from "../validator/index.js";
-import type { GTINCreator } from "./gtin-creator.js";
 import { IdentifierCreatorManager } from "./identifier-creator-manager.js";
-import { type IdentifierCreator, type IdentifierCreators, isNumericIdentifierCreator } from "./identifier-creator.js";
-import type { CPIDCreator, GIAICreator, GINCCreator, GMNCreator } from "./non-numeric-identifier-creator.js";
-import type { GLNCreator, GSINCreator, GSRNCreator, SSCCCreator } from "./non-serializable-numeric-identifier-creator.js";
-import type { GCNCreator, GDTICreator, GRAICreator } from "./serializable-numeric-identifier-creator.js";
+import { type IdentifierCreators, isNumericIdentifierCreator } from "./identifier-creator.js";
 
 /**
- * Prefix manager. This is the core class for identifier creation.
+ * Prefix manager. This is the preferred approach to identifier creation.
  *
  * A prefix manager may be constructed for any {@link PrefixType | prefix type}. Construction may be done directly or
  * via the static {@linkcode PrefixManager.get | get()} method, which allows for caching and reuse. As most applications
@@ -30,7 +26,7 @@ import type { GCNCreator, GDTICreator, GRAICreator } from "./serializable-numeri
  * should be used if a higher degree of obfuscation is required. When using a tweak factor other than the default, care
  * should be taken to restore it when resuming the application. A tweak factor of 0 creates a straight sequence.
  */
-export class PrefixManager implements PrefixProvider {
+export class PrefixManager extends IdentifierCreatorManager implements PrefixProvider {
     /**
      * Cached prefix managers, keyed by GS1 Company Prefix.
      */
@@ -87,11 +83,6 @@ export class PrefixManager implements PrefixProvider {
     #tweakFactor = 0n;
 
     /**
-     * Identifier creator manager.
-     */
-    readonly #identifierCreatorManager: IdentifierCreatorManager;
-
-    /**
      * Constructor.
      *
      * @param prefixType
@@ -101,6 +92,8 @@ export class PrefixManager implements PrefixProvider {
      * Prefix.
      */
     constructor(prefixType: PrefixType, prefix: string) {
+        super();
+        
         const normalizedPrefixProvider = PrefixValidator.normalize(prefixType, prefix);
 
         this.#prefixType = normalizedPrefixProvider.prefixType;
@@ -112,9 +105,26 @@ export class PrefixManager implements PrefixProvider {
         // Default tweak factor is the numeric value of the GS1 Company Prefix preceded by '1'.
         this.#defaultTweakFactor = BigInt(`1${this.gs1CompanyPrefix}`);
         
-        this.#identifierCreatorManager = new IdentifierCreatorManager(this, this.#setCreatorTweak.bind(this));
-
         this.resetTweakFactor();
+    }
+
+    /**
+     * @inheritDoc
+     */
+    protected get prefixProvider(): PrefixProvider {
+        return this;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    protected override initialize(identifierCreator: IdentifierCreators[IdentifierType]): void {
+        super.initialize(identifierCreator);
+        
+        if (isNumericIdentifierCreator(identifierCreator)) {
+            // eslint-disable-next-line no-param-reassign -- Method purpose is to set the tweak.
+            identifierCreator.tweak = this.tweakFactor * PrefixManager.#CREATOR_TWEAK_FACTORS[identifierCreator.identifierType];
+        }
     }
 
     /**
@@ -153,19 +163,6 @@ export class PrefixManager implements PrefixProvider {
     }
 
     /**
-     * Set the tweak for an identifier creator if it's a numeric identifier creator.
-     *
-     * @param identifierCreator
-     * Identifier creator.
-     */
-    #setCreatorTweak(identifierCreator: IdentifierCreator): void {
-        if (isNumericIdentifierCreator(identifierCreator)) {
-            // eslint-disable-next-line no-param-reassign -- Method purpose is to set the tweak.
-            identifierCreator.tweak = this.tweakFactor * PrefixManager.#CREATOR_TWEAK_FACTORS[identifierCreator.identifierType];
-        }
-    }
-
-    /**
      * Tweak factor.
      */
     get tweakFactor(): bigint {
@@ -181,7 +178,7 @@ export class PrefixManager implements PrefixProvider {
         if (this.#tweakFactor !== tweakFactor) {
             this.#tweakFactor = tweakFactor;
             
-            this.#identifierCreatorManager.reinitializeAll();
+            this.reinitializeAll();
         }
     }
 
@@ -193,7 +190,8 @@ export class PrefixManager implements PrefixProvider {
     }
 
     /**
-     * Get a prefix manager.
+     * Get a prefix manager. If a prefix manager for the same normalized prefix has already been created, it will be
+     * reused.
      *
      * @param prefixType
      * Prefix type.
@@ -216,102 +214,5 @@ export class PrefixManager implements PrefixProvider {
         }
 
         return prefixManager;
-    }
-
-    /**
-     * Get an identifier creator.
-     *
-     * @param identifierType
-     * Identifier type for which to retrieve or construct identifier creator.
-     *
-     * @returns
-     * Identifier creator.
-     */
-    getIdentifierCreator<TIdentifierType extends IdentifierType>(identifierType: TIdentifierType): IdentifierCreators[TIdentifierType] {
-        return this.#identifierCreatorManager.get(identifierType);
-    }
-
-    /**
-     * GTIN creator.
-     */
-    get gtinCreator(): GTINCreator {
-        return this.getIdentifierCreator(IdentifierTypes.GTIN);
-    }
-
-    /**
-     * GLN creator.
-     */
-    get glnCreator(): GLNCreator {
-        return this.getIdentifierCreator(IdentifierTypes.GLN);
-    }
-
-    /**
-     * SSCC creator.
-     */
-    get ssccCreator(): SSCCCreator {
-        return this.getIdentifierCreator(IdentifierTypes.SSCC);
-    }
-
-    /**
-     * GRAI creator.
-     */
-    get graiCreator(): GRAICreator {
-        return this.getIdentifierCreator(IdentifierTypes.GRAI);
-    }
-
-    /**
-     * GIAI creator.
-     */
-    get giaiCreator(): GIAICreator {
-        return this.getIdentifierCreator(IdentifierTypes.GIAI);
-    }
-
-    /**
-     * GSRN creator.
-     */
-    get gsrnCreator(): GSRNCreator {
-        return this.getIdentifierCreator(IdentifierTypes.GSRN);
-    }
-
-    /**
-     * GDTI creator.
-     */
-    get gdtiCreator(): GDTICreator {
-        return this.getIdentifierCreator(IdentifierTypes.GDTI);
-    }
-
-    /**
-     * GINC creator.
-     */
-    get gincCreator(): GINCCreator {
-        return this.getIdentifierCreator(IdentifierTypes.GINC);
-    }
-
-    /**
-     * GSIN creator.
-     */
-    get gsinCreator(): GSINCreator {
-        return this.getIdentifierCreator(IdentifierTypes.GSIN);
-    }
-
-    /**
-     * GCN creator.
-     */
-    get gcnCreator(): GCNCreator {
-        return this.getIdentifierCreator(IdentifierTypes.GCN);
-    }
-
-    /**
-     * CPID creator.
-     */
-    get cpidCreator(): CPIDCreator {
-        return this.getIdentifierCreator(IdentifierTypes.CPID);
-    }
-
-    /**
-     * GMN creator.
-     */
-    get gmnCreator(): GMNCreator {
-        return this.getIdentifierCreator(IdentifierTypes.GMN);
     }
 }
