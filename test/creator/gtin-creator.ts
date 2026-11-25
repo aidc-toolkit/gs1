@@ -7,7 +7,7 @@ import {
     hasValidCheckDigit,
     isGTINCreator,
     PrefixTypes
-} from "../src/index.js";
+} from "../../src/index.js";
 import { testNumericIdentifierCreator } from "./numeric-identifier-creator.js";
 
 export function testGTINCreator(creator: GTINCreator): void {

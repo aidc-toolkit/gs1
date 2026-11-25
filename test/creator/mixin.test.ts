@@ -7,7 +7,7 @@ import {
     IdentifierValidators,
     PrefixManager,
     PrefixTypes
-} from "../src/index.js";
+} from "../../src/index.js";
 
 describe("Mixins", () => {
     function validate<TIdentifierValidator extends IdentifierValidator, TIdentifierCreator extends TIdentifierValidator & IdentifierCreator>(validator: TIdentifierValidator, creator: TIdentifierCreator): void {

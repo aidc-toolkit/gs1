@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { type GTINBaseLength, GTINBaseLengths, PrefixManager, PrefixTypes } from "../src/index.js";
+import { type GTINBaseLength, GTINBaseLengths, PrefixManager, PrefixTypes } from "../../src/index.js";
 import { validateIdentifierCreators } from "./identifier-creator.js";
 
 describe("Prefix manager", () => {

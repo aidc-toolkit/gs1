@@ -5,7 +5,7 @@ import {
     type NonNumericIdentifierCreator,
     type NonNumericIdentifierValidator,
     PrefixTypes
-} from "../src/index.js";
+} from "../../src/index.js";
 import { validateIdentifierValidator } from "./identifier-validator.js";
 import { characterSetCreatorFor } from "./utility.js";
 

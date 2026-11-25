@@ -7,11 +7,11 @@ import {
     LeaderTypes,
     type PrefixManager,
     PrefixTypes
-} from "../src/index.js";
-import { validateGTINValidator } from "./gtin-validator.js";
-import { validateNonNumericIdentifierValidator } from "./non-numeric-identifier-validator.js";
-import { validateNonSerializableNumericIdentifierValidator } from "./non-serializable-numeric-identifier-validator.js";
-import { validateSerializableNumericIdentifierValidator } from "./serializable-numeric-identifier-validator.js";
+} from "../../src/index.js";
+import { validateGTINValidator } from "../validator/gtin-validator.js";
+import { validateNonNumericIdentifierValidator } from "../validator/non-numeric-identifier-validator.js";
+import { validateNonSerializableNumericIdentifierValidator } from "../validator/non-serializable-numeric-identifier-validator.js";
+import { validateSerializableNumericIdentifierValidator } from "../validator/serializable-numeric-identifier-validator.js";
 
 export function validateIdentifierCreators(prefixManager: PrefixManager): void {
     let gtinLength: GTINLength;

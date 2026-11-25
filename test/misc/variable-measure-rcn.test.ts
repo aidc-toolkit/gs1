@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { hasValidCheckDigit, isValidPriceOrWeightCheckDigit, type RCNReference } from "../src/index.js";
-import { VariableMeasure } from "../src/index.js";
+import { hasValidCheckDigit, isValidPriceOrWeightCheckDigit, type RCNReference } from "../../src/index.js";
+import { VariableMeasure } from "../../src/index.js";
 
 describe("Variable measure RCN", () => {
     test("RCN-12", () => {

@@ -5,7 +5,7 @@ import type {
     LeaderType,
     SerializableNumericIdentifierCreator,
     SerializableNumericIdentifierValidator
-} from "../src/index.js";
+} from "../../src/index.js";
 import { validateNonGTINNumericIdentifierValidator } from "./non-gtin-numeric-identifier-validator.js";
 import { characterSetCreatorFor } from "./utility.js";
 

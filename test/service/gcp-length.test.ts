@@ -15,7 +15,7 @@ import {
     PrefixTypes,
     PrefixValidator,
     RemoteGCPLengthCache
-} from "../src/index.js";
+} from "../../src/index.js";
 
 const DATA_DIRECTORY = "test/data";
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { type GTINLevel, GTINLevels, GTINValidator } from "../src/index.js";
+import { type GTINLevel, GTINLevels, GTINValidator } from "../../src/index.js";
 
 interface GTINValidation {
     gtin: string;

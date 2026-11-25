@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isNonGTINNumericIdentifierCreator, type NonGTINNumericIdentifierCreator } from "../src/index.js";
+import { isNonGTINNumericIdentifierCreator, type NonGTINNumericIdentifierCreator } from "../../src/index.js";
 import { testIdentifierCreatorCallback } from "./identifier-creator.js";
 import { testNumericIdentifierCreator } from "./numeric-identifier-creator.js";
 

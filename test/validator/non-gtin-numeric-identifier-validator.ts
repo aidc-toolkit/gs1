@@ -1,4 +1,4 @@
-import { type IdentifierType, type LeaderType, type NonGTINNumericIdentifierValidator, PrefixTypes } from "../src/index.js";
+import { type IdentifierType, type LeaderType, type NonGTINNumericIdentifierValidator, PrefixTypes } from "../../src/index.js";
 import { validateNumericIdentifierValidator } from "./numeric-identifier-validator.js";
 
 export function validateNonGTINNumericIdentifierValidator(validator: NonGTINNumericIdentifierValidator, identifierType: IdentifierType, length: number, leaderType: LeaderType): void {

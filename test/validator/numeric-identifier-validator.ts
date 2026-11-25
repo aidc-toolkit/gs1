@@ -6,7 +6,7 @@ import {
     type LeaderType,
     type NumericIdentifierValidator,
     type PrefixType
-} from "../src/index.js";
+} from "../../src/index.js";
 import { validateIdentifierValidator } from "./identifier-validator.js";
 
 export function validateNumericIdentifierValidator(validator: NumericIdentifierValidator, identifierType: IdentifierType, prefixType: PrefixType, length: number, leaderType: LeaderType): void {

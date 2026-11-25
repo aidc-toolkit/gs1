@@ -6,7 +6,7 @@ import {
     isNumericIdentifierCreator,
     LeaderTypes,
     type NumericIdentifierCreator
-} from "../src/index.js";
+} from "../../src/index.js";
 import { testIdentifierCreatorCallback } from "./identifier-creator.js";
 
 export function testNumericIdentifierCreator(creator: NumericIdentifierCreator, preTestCallback?: () => void, postTestCallback?: () => void): void {

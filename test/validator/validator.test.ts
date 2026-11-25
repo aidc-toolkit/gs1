@@ -16,7 +16,7 @@ import {
     LeaderTypes,
     PrefixTypes,
     PrefixTypeValues
-} from "../src/index.js";
+} from "../../src/index.js";
 import { validateGTINValidator } from "./gtin-validator.js";
 import { validateNonNumericIdentifierValidator } from "./non-numeric-identifier-validator.js";
 import { validateNonSerializableNumericIdentifierValidator } from "./non-serializable-numeric-identifier-validator.js";

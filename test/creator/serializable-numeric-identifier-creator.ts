@@ -3,7 +3,7 @@ import {
     ContentCharacterSets,
     isSerializableNumericIdentifierCreator,
     type SerializableNumericIdentifierCreator
-} from "../src/index.js";
+} from "../../src/index.js";
 import { testNonGTINNumericIdentifierCreator } from "./non-gtin-numeric-identifier-creator.js";
 
 export function testSerializableNumericIdentifierCreator(creator: SerializableNumericIdentifierCreator): void {

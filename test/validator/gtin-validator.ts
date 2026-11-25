@@ -6,7 +6,7 @@ import {
     LeaderTypes,
     type PrefixType,
     PrefixTypes
-} from "../src/index.js";
+} from "../../src/index.js";
 import { validateNumericIdentifierValidator } from "./numeric-identifier-validator.js";
 
 export function validateGTINValidator(validator: GTINValidator, gtinBaseLength: GTINBaseLength): void {
