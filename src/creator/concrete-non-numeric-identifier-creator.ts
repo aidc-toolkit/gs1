@@ -1,4 +1,5 @@
-import { type CharacterSetValidation, mapIterable } from "@aidc-toolkit/utility";
+import { mapIterable } from "@aidc-toolkit/core";
+import type { CharacterSetValidation } from "@aidc-toolkit/utility";
 import { checkCharacterPair } from "../check.js";
 import {
     getIdentifierDescriptor,

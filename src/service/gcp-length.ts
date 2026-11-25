@@ -1,5 +1,4 @@
-import { omit } from "@aidc-toolkit/core";
-import { mapIterable } from "@aidc-toolkit/utility";
+import { mapIterable, omit } from "@aidc-toolkit/core";
 import { type IdentifierType, IdentifierTypes } from "../identifier-type.js";
 import { LeaderTypes } from "../leader-type.js";
 import { i18nextGS1T } from "../locale/i18n.js";

@@ -1,5 +1,6 @@
+import { mapIterable } from "@aidc-toolkit/core";
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Used in JSDoc.
-import { mapIterable, type NUMERIC_CREATOR } from "@aidc-toolkit/utility";
+import type { NUMERIC_CREATOR } from "@aidc-toolkit/utility";
 import {
     type SerializableNumericIdentifierDescriptor,
     SerializableNumericIdentifierDescriptors
