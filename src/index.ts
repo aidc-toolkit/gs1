@@ -15,6 +15,8 @@
  * limitations under the License.
  */
 
+export * from "./version.js";
+
 export * from "./locale/i18n.js";
 
 export * from "./character-set.js";
