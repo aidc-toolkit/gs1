@@ -20,15 +20,15 @@ export * from "./version.js";
 export * from "./locale/i18n.js";
 
 export * from "./character-set.js";
+export * from "./content-character-set.js";
 
 export * from "./check.js";
 
 export * from "./prefix-type.js";
-
-export * from "./content-character-set.js";
+export * from "./leader-type.js";
+export * from "./gtin-length.js";
 
 export * from "./identifier-type.js";
-export * from "./leader-type.js";
 export * from "./numeric-identifier-type.js";
 export * from "./gtin-type.js";
 export * from "./non-gtin-numeric-identifier-type.js";
@@ -36,10 +36,10 @@ export * from "./non-serializable-numeric-identifier-type.js";
 export * from "./serializable-numeric-identifier-type.js";
 export * from "./non-numeric-identifier-type.js";
 
-export * from "./gtin-length.js";
-
 export * from "./descriptor/index.js";
+
 export * from "./validator/index.js";
+
 export * from "./creator/index.js";
 
 export * from "./service/index.js";
