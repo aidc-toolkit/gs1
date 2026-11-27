@@ -38,7 +38,7 @@ export const NumericIdentifierTypeValues = readonlyObjectValues<NumericIdentifie
  * Identifier type.
  *
  * @returns
- * True if identifier type is a numeric identifier type.
+ * True if identifier type is a valid numeric identifier type.
  */
 export function isNumericIdentifierType(identifierType: string): identifierType is NumericIdentifierType {
     return isValueType(NumericIdentifierTypeValues, identifierType);

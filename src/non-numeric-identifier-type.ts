@@ -29,7 +29,7 @@ export const NonNumericIdentifierTypeValues = readonlyObjectValues<NonNumericIde
  * Identifier type.
  *
  * @returns
- * True if identifier type is a non-numeric identifier type.
+ * True if identifier type is a valid non-numeric identifier type.
  */
 export function isNonNumericIdentifierType(identifierType: string): identifierType is NonNumericIdentifierType {
     return isValueType(NonNumericIdentifierTypeValues, identifierType);

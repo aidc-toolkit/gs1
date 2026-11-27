@@ -34,7 +34,7 @@ export const NonSerializableNumericIdentifierTypeValues = readonlyObjectValues<N
  * Identifier type.
  *
  * @returns
- * True if identifier type is a non-serializable numeric identifier type.
+ * True if identifier type is a valid non-serializable numeric identifier type.
  */
 export function isNonSerializableNumericIdentifierType(identifierType: string): identifierType is NonSerializableNumericIdentifierType {
     return isValueType(NonSerializableNumericIdentifierTypeValues, identifierType);
