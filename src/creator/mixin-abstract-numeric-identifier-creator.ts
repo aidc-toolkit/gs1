@@ -171,7 +171,7 @@ export function MixinAbstractNumericIdentifierCreator<
         create(values: Iterable<number | bigint>, sparse?: boolean): Iterable<string>;
 
         create(valueOrValues: number | bigint | Iterable<number | bigint>, sparse?: boolean): string | Iterable<string> {
-            return NUMERIC_CREATOR.create(this.referenceLength, valueOrValues, Exclusions.None, sparse === true ? this.tweak : undefined, reference => this.#buildIdentifier(reference));
+            return NUMERIC_CREATOR.create(this.referenceLength, valueOrValues, Exclusions.None, sparse === true ? this.tweak : undefined, this.#buildIdentifier.bind(this));
         }
 
         /**

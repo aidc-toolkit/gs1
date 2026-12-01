@@ -33,7 +33,7 @@ export function testNonNumericIdentifierCreator(creator: NonNumericIdentifierCre
                 expect(identifier.substring(0, prefixLength)).toBe(prefix);
                 expect(!creator.requiresCheckCharacterPair || hasValidCheckCharacterPair(identifier)).toBe(true);
 
-                expect(identifier).toBe(creator.referenceCreator.create(TEST_REFERENCE_LENGTH, index, Exclusions.None, undefined, reference => creator.create(reference)));
+                expect(identifier).toBe(creator.referenceCreator.create(TEST_REFERENCE_LENGTH, index, Exclusions.None, undefined, creator.create.bind(creator)));
 
                 index++;
             }
@@ -59,7 +59,7 @@ export function testNonNumericIdentifierCreator(creator: NonNumericIdentifierCre
                 expect(identifier.substring(0, prefixLength)).toBe(prefix);
                 expect(!creator.requiresCheckCharacterPair || hasValidCheckCharacterPair(identifier)).toBe(true);
 
-                expect(identifier).toBe(creator.referenceCreator.create(TEST_REFERENCE_LENGTH, index, Exclusions.None, 123456n, reference => creator.create(reference)));
+                expect(identifier).toBe(creator.referenceCreator.create(TEST_REFERENCE_LENGTH, index, Exclusions.None, 123456n, creator.create.bind(creator)));
 
                 index++;
             }
