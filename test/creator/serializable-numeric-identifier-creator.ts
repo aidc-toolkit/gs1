@@ -1,5 +1,8 @@
+import { DEFAULT_LANGUAGE } from "@aidc-toolkit/core";
+import { NUMERIC_CREATOR, Sequence } from "@aidc-toolkit/utility";
 import { expect, test } from "vitest";
 import {
+    AI39_CREATOR,
     ContentCharacterSets,
     isSerializableNumericIdentifierCreator,
     type SerializableNumericIdentifierCreator
@@ -68,6 +71,19 @@ export function testSerializableNumericIdentifierCreator(creator: SerializableNu
             expect(() => creator.concatenate(baseIdentifier, invalidSerial)).toThrow(invalidSerialErrorMessage);
             expect(() => Array.from(creator.createSerialized(0, [...serialComponents, invalidSerial], true))).toThrow(invalidSerialErrorMessage);
             expect(() => Array.from(creator.concatenate(baseIdentifier, [...serialComponents, invalidSerial]))).toThrow(invalidSerialErrorMessage);
+
+            expect(() => creator.createSerialized(0, NUMERIC_CREATOR.create(creator.serialComponentLength, new Sequence(0, 10)))).not.toThrow(RangeError);
+            expect(() => creator.concatenate(baseIdentifier, NUMERIC_CREATOR.create(creator.serialComponentLength, new Sequence(0, 10)))).not.toThrow(RangeError);
+
+            const invalidCharacterSetErrorMessage = "Invalid character set for serial component";
+            
+            expect(() => creator.createSerialized(0, AI39_CREATOR.create(creator.serialComponentLength, new Sequence(0, 10)))).toThrow(invalidCharacterSetErrorMessage);
+            expect(() => creator.concatenate(baseIdentifier, AI39_CREATOR.create(creator.serialComponentLength, new Sequence(0, 10)))).toThrow(invalidCharacterSetErrorMessage);
+
+            const invalidLengthErrorMessage = `Length ${(creator.serialComponentLength + 1).toLocaleString(DEFAULT_LANGUAGE)} must be less than or equal to ${creator.serialComponentLength.toLocaleString(DEFAULT_LANGUAGE)}`;
+
+            expect(() => creator.createSerialized(0, creator.serialComponentCreator.create(creator.serialComponentLength + 1, new Sequence(0, 10)))).toThrow(invalidLengthErrorMessage);
+            expect(() => creator.concatenate(baseIdentifier, creator.serialComponentCreator.create(creator.serialComponentLength + 1, new Sequence(0, 10)))).toThrow(invalidLengthErrorMessage);
         });
     });
 }

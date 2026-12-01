@@ -1,4 +1,5 @@
-import type { AbstractConstructor } from "@aidc-toolkit/core";
+import type { AbstractConstructor, DescribedIterable } from "@aidc-toolkit/core";
+import { createDescribedIterable } from "@aidc-toolkit/core";
 import { CharacterSetCreator, Exclusions, NUMERIC_CREATOR } from "@aidc-toolkit/utility";
 import { checkDigit, checkDigitSum } from "../check.js";
 import type { NumericIdentifierDescriptor } from "../descriptor/index.js";
@@ -168,10 +169,24 @@ export function MixinAbstractNumericIdentifierCreator<
         /**
          * @inheritDoc
          */
-        create(values: Iterable<number | bigint>, sparse?: boolean): Iterable<string>;
+        create(values: Iterable<number> | Iterable<bigint>, sparse?: boolean): DescribedIterable<string, BaseNumericIdentifierCreator<
+            TIdentifierValidator["identifierType"],
+            TIdentifierValidator["prefixType"],
+            TIdentifierValidator["length"],
+            TIdentifierValidator["leaderType"]
+        >>;
 
-        create(valueOrValues: number | bigint | Iterable<number | bigint>, sparse?: boolean): string | Iterable<string> {
-            return NUMERIC_CREATOR.create(this.referenceLength, valueOrValues, Exclusions.None, sparse === true ? this.tweak : undefined, this.#buildIdentifier.bind(this));
+        create(valueOrValues: number | bigint | Iterable<number> | Iterable<bigint>, sparse?: boolean): string | DescribedIterable<string, BaseNumericIdentifierCreator<
+            TIdentifierValidator["identifierType"],
+            TIdentifierValidator["prefixType"],
+            TIdentifierValidator["length"],
+            TIdentifierValidator["leaderType"]
+        >> {
+            const buildIdentifier = this.#buildIdentifier.bind(this);
+
+            return typeof valueOrValues !== "object" ?
+                NUMERIC_CREATOR.create(this.referenceLength, valueOrValues, Exclusions.None, sparse === true ? this.tweak : undefined, buildIdentifier) :
+                NUMERIC_CREATOR.create(this.referenceLength, valueOrValues, Exclusions.None, sparse === true ? this.tweak : undefined, buildIdentifier, this);
         }
 
         /**
@@ -229,7 +244,12 @@ export function MixinAbstractNumericIdentifierCreator<
         /**
          * @inheritDoc
          */
-        createAll(): Iterable<string> {
+        createAll(): DescribedIterable<string, BaseNumericIdentifierCreator<
+            TIdentifierValidator["identifierType"],
+            TIdentifierValidator["prefixType"],
+            TIdentifierValidator["length"],
+            TIdentifierValidator["leaderType"]
+        >> {
             const hasExtensionDigit = this.leaderType === LeaderTypes.ExtensionDigit;
             const prefix = this.prefix;
             const length = this.length;
@@ -238,12 +258,7 @@ export function MixinAbstractNumericIdentifierCreator<
             // Start weight is for reference excluding extension digit, which has its weight calculated separately.
             const startWeight = 3 - 2 * ((referenceLength + 1 - Number(hasExtensionDigit)) % 2);
 
-            // Returning separate Iterable object makes iteration repeatable.
-            return {
-                [Symbol.iterator]() {
-                    return AbstractNumericIdentifierCreator.createAllPartial(prefix, referenceLength, hasExtensionDigit ? 3 - 2 * length % 2 : 0, startWeight, checkDigitSum(startWeight === 3, prefix));
-                }
-            };
+            return createDescribedIterable(AbstractNumericIdentifierCreator.createAllPartial(prefix, referenceLength, hasExtensionDigit ? 3 - 2 * length % 2 : 0, startWeight, checkDigitSum(startWeight === 3, prefix)), this);
         }
     }
 

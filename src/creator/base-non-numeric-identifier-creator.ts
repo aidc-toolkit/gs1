@@ -1,3 +1,4 @@
+import type { DescribedIterable } from "@aidc-toolkit/core";
 import type { ContentCharacterSet, ContentCharacterSets } from "../content-character-set.js";
 import type { NonNumericIdentifierType } from "../non-numeric-identifier-type.js";
 import type { PrefixTypes } from "../prefix-type.js";
@@ -38,6 +39,9 @@ export interface BaseNonNumericIdentifierCreator<
          * @returns
          * Identifiers.
          */
-        (references: Iterable<string>): Iterable<string>;
+        (references: Iterable<string>): DescribedIterable<string, BaseNonNumericIdentifierCreator<
+            TIdentifierType,
+            TReferenceCharacterSet
+        >>;
     };
 }

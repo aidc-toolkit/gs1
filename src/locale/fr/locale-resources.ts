@@ -10,6 +10,7 @@ export default {
     Identifier: {
         identifierTypeLength: "{{identifierType}} doit comporter {{length, number}} chiffres",
         invalidCheckDigit: "Chiffre de contrôle non valide",
+        invalidCharacterSet: "Jeu de caractères non valide pour {{component}}",
         invalidGTINLength: "Le GTIN doit comporter 13, 12, 8 ou 14 chiffres",
         invalidGTIN14Length: "Le GTIN doit comporter 14 chiffres",
         invalidZeroSuppressedGTIN12: "Code GTIN-12 non valide avec zéro supprimé",

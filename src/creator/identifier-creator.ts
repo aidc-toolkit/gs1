@@ -6,6 +6,12 @@ import {
     isNumericIdentifierExtension,
     isSerializableNumericIdentifierExtension
 } from "../descriptor/identifier-extension.js";
+import { ConcreteGTINCreator } from "./concrete-gtin-creator.js";
+import { ConcreteNonNumericIdentifierCreator } from "./concrete-non-numeric-identifier-creator.js";
+import {
+    ConcreteNonSerializableNumericIdentifierCreator
+} from "./concrete-non-serializable-numeric-identifier-creator.js";
+import { ConcreteSerializableNumericIdentifierCreator } from "./concrete-serializable-numeric-identifier-creator.js";
 import type { GTINCreator } from "./gtin-creator.js";
 import type { NonGTINNumericIdentifierCreator } from "./non-gtin-numeric-identifier-creator.js";
 import type { NonNumericIdentifierCreator, NonNumericIdentifierCreators } from "./non-numeric-identifier-creator.js";
@@ -25,6 +31,20 @@ export type IdentifierCreator = NumericIdentifierCreator | NonNumericIdentifierC
  * Identifier creators indexed by identifier type.
  */
 export type IdentifierCreators = NumericIdentifierCreators & NonNumericIdentifierCreators;
+
+/**
+ * Determine if value is an identifier creator.
+ *
+ * @param value
+ * Value.
+ *
+ * @returns
+ * True if value is an identifier creator.
+ */
+export function isIdentifierCreator(value: unknown): value is IdentifierCreator {
+    // Check value against all concrete classes.
+    return value instanceof ConcreteGTINCreator || value instanceof ConcreteNonSerializableNumericIdentifierCreator || value instanceof ConcreteSerializableNumericIdentifierCreator || value instanceof ConcreteNonNumericIdentifierCreator;
+}
 
 /**
  * Determine if identifier creator is a numeric identifier creator.

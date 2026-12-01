@@ -1,3 +1,4 @@
+import type { DescribedIterable } from "@aidc-toolkit/core";
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Used in JSDoc.
 import type { NUMERIC_CREATOR } from "@aidc-toolkit/utility";
 import type { ContentCharacterSet } from "../content-character-set.js";
@@ -53,7 +54,10 @@ export interface BaseSerializableNumericIdentifierCreator<
          * @returns
          * Serialized identifiers.
          */
-        (value: number | bigint, serialComponents: Iterable<string>, sparse?: boolean): Iterable<string>;
+        (value: number | bigint, serialComponents: Iterable<string>, sparse?: boolean): DescribedIterable<string, BaseSerializableNumericIdentifierCreator<
+            TIdentifierType,
+            TSerialComponentCharacterSet
+        >, boolean>;
     };
 
     /**
@@ -86,6 +90,9 @@ export interface BaseSerializableNumericIdentifierCreator<
          * @returns
          * Serialized identifiers.
          */
-        (baseIdentifier: string, serialComponents: Iterable<string>): Iterable<string>;
+        (baseIdentifier: string, serialComponents: Iterable<string>): DescribedIterable<string, BaseSerializableNumericIdentifierCreator<
+            TIdentifierType,
+            TSerialComponentCharacterSet
+        >, boolean>;
     };
 }

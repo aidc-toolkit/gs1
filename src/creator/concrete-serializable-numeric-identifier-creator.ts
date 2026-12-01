@@ -1,10 +1,15 @@
-import { mapIterable } from "@aidc-toolkit/core";
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Used in JSDoc.
-import type { NUMERIC_CREATOR } from "@aidc-toolkit/utility";
+import {
+    createDescribedIterable,
+    type DescribedIterable,
+    getIterableDescriptor,
+    mapIterable
+} from "@aidc-toolkit/core";
+import { CharacterSetCreator, i18nextUtilityT } from "@aidc-toolkit/utility";
 import {
     type SerializableNumericIdentifierDescriptor,
     SerializableNumericIdentifierDescriptors
 } from "../descriptor/index.js";
+import { i18nextGS1T } from "../locale/i18n.js";
 import {
     ConcreteSerializableNumericIdentifierValidator
 } from "../validator/concrete-serializable-numeric-identifier-validator.js";
@@ -35,126 +40,120 @@ export class ConcreteSerializableNumericIdentifierCreator<
     }
 
     /**
-     * Concatenate a validated base identifier with a serial component.
-     *
-     * @param baseIdentifier
-     * Base identifier.
-     *
-     * @param serialComponent
-     * Serial component.
-     *
-     * @returns
-     * Serialized identifier.
-     */
-    #concatenateValidated(baseIdentifier: string, serialComponent: string): string;
-
-    /**
      * Concatenate a validated base identifier with serial components.
      *
      * @param baseIdentifier
      * Base identifier.
      *
-     * @param serialComponents
-     * Serial components.
+     * @param serialComponentOrComponents
+     * Serial component or components.
      *
      * @returns
-     * Serialized identifiers.
+     * Serialized identifier or identifiers.
      */
-    #concatenateValidated(baseIdentifier: string, serialComponents: Iterable<string>): Iterable<string>;
+    #concatenateValidated(baseIdentifier: string, serialComponentOrComponents: string | Iterable<string>): string | DescribedIterable<string, BaseSerializableNumericIdentifierCreator<
+        TIdentifierValidator["identifierType"],
+        TIdentifierValidator["serialComponentCharacterSet"]
+    >, boolean> {
+        let result: string | DescribedIterable<string, BaseSerializableNumericIdentifierCreator<
+            TIdentifierValidator["identifierType"],
+            TIdentifierValidator["serialComponentCharacterSet"]
+        >, boolean>;
 
-    #concatenateValidated(baseIdentifier: string, serialComponentOrComponents: string | Iterable<string>): string | Iterable<string> {
         const serialComponentCreator = this.serialComponentCreator;
         const serialComponentValidation = this.serialComponentValidation;
 
         /**
-         * Validate a serial component and concatenate it to the base identifier.
+         * Create the final identifier.
          *
          * @param serialComponent
          * Serial component.
          *
          * @returns
-         * Serialized identifier.
+         * Identifier.
          */
-        function validateAndConcatenate(serialComponent: string): string {
-            serialComponentCreator.validate(serialComponent, serialComponentValidation);
-
+        function createFinal(serialComponent: string): string {
             return baseIdentifier + serialComponent;
         }
 
-        return typeof serialComponentOrComponents !== "object" ?
-            validateAndConcatenate(serialComponentOrComponents) :
-            mapIterable(serialComponentOrComponents, validateAndConcatenate);
+        if (typeof serialComponentOrComponents !== "object") {
+            serialComponentCreator.validate(serialComponentOrComponents, serialComponentValidation);
+
+            result = createFinal(serialComponentOrComponents);
+        } else {
+            let validatedSerialComponents;
+
+            const iterableDescriptor = getIterableDescriptor(serialComponentOrComponents);
+
+            if (iterableDescriptor !== undefined && iterableDescriptor.source instanceof CharacterSetCreator) {
+                // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Character set creator additional data is the length.
+                const length = iterableDescriptor.additionalData as number;
+
+                if (!serialComponentCreator.isSubset(iterableDescriptor.source)) {
+                    throw new RangeError(i18nextGS1T("Identifier.invalidCharacterSet", {
+                        component: i18nextGS1T("Identifier.serialComponent")
+                    }));
+                }
+
+                if (length > this.serialComponentLength) {
+                    throw new RangeError(i18nextUtilityT("CharacterSetValidator.lengthMustBeLessThanOrEqualTo", {
+                        length,
+                        maximumLength: this.serialComponentLength
+                    }));
+                }
+
+                validatedSerialComponents = serialComponentOrComponents;
+            } else {
+                validatedSerialComponents = mapIterable(serialComponentOrComponents, (serialComponent) => {
+                    serialComponentCreator.validate(serialComponent, serialComponentValidation);
+
+                    return serialComponent;
+                });
+            }
+
+            result = createDescribedIterable(mapIterable(validatedSerialComponents, createFinal), this, true);
+        }
+
+        return result;
     }
 
     /**
-     * Create a serialized identifier with a reference based on a numeric value concatenated with a serial component.
-     * The value is converted to a reference of the appropriate length using {@linkcode NUMERIC_CREATOR}.
-     *
-     * @param value
-     * Numeric value of the reference.
-     *
-     * @param serialComponent
-     * Serial component.
-     *
-     * @param sparse
-     * True if the value should be mapped to a sparse sequence resistant to discovery.
-     *
-     * @returns
-     * Serialized identifier.
+     * @inheritDoc
      */
     createSerialized(value: number | bigint, serialComponent: string, sparse?: boolean): string;
 
     /**
-     * Create serialized identifiers with a reference based on a numeric value concatenated with serial components. The
-     * value is converted to a reference of the appropriate length using {@linkcode NUMERIC_CREATOR}.
-     *
-     * @param value
-     * Numeric value of the reference.
-     *
-     * @param serialComponents
-     * Serial components.
-     *
-     * @param sparse
-     * True if the value should be mapped to a sparse sequence resistant to discovery.
-     *
-     * @returns
-     * Serialized identifiers.
+     * @inheritDoc
      */
-    createSerialized(value: number | bigint, serialComponents: Iterable<string>, sparse?: boolean): Iterable<string>;
+    createSerialized(value: number | bigint, serialComponents: Iterable<string>, sparse?: boolean): DescribedIterable<string, BaseSerializableNumericIdentifierCreator<
+        TIdentifierValidator["identifierType"],
+        TIdentifierValidator["serialComponentCharacterSet"]
+    >, boolean>;
 
-    createSerialized(value: number | bigint, serialComponentOrComponents: string | Iterable<string>, sparse?: boolean): string | Iterable<string> {
+    createSerialized(value: number | bigint, serialComponentOrComponents: string | Iterable<string>, sparse?: boolean): string | DescribedIterable<string, BaseSerializableNumericIdentifierCreator<
+        TIdentifierValidator["identifierType"],
+        TIdentifierValidator["serialComponentCharacterSet"]
+    >, boolean> {
         return this.#concatenateValidated(this.create(value, sparse), serialComponentOrComponents);
     }
 
     /**
-     * Concatenate a base identifier with a serial component.
-     *
-     * @param baseIdentifier
-     * Base identifier.
-     *
-     * @param serialComponent
-     * Serial component.
-     *
-     * @returns
-     * Serialized identifier.
+     * @inheritDoc
      */
     concatenate(baseIdentifier: string, serialComponent: string): string;
 
     /**
-     * Concatenate a base identifier with serial components.
-     *
-     * @param baseIdentifier
-     * Base identifier.
-     *
-     * @param serialComponents
-     * Serial components.
-     *
-     * @returns
-     * Serialized identifiers.
+     * @inheritDoc
      */
-    concatenate(baseIdentifier: string, serialComponents: Iterable<string>): Iterable<string>;
+    concatenate(baseIdentifier: string, serialComponents: Iterable<string>): DescribedIterable<string, BaseSerializableNumericIdentifierCreator<
+        TIdentifierValidator["identifierType"],
+        TIdentifierValidator["serialComponentCharacterSet"]
+    >, boolean>;
 
-    concatenate(baseIdentifier: string, serialComponentOrComponents: string | Iterable<string>): string | Iterable<string> {
+    concatenate(baseIdentifier: string, serialComponentOrComponents: string | Iterable<string>): string | DescribedIterable<string, BaseSerializableNumericIdentifierCreator<
+        TIdentifierValidator["identifierType"],
+        TIdentifierValidator["serialComponentCharacterSet"]
+    >, boolean> {
         this.validate(baseIdentifier);
 
         return this.#concatenateValidated(baseIdentifier, serialComponentOrComponents);

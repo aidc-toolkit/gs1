@@ -1,3 +1,4 @@
+import type { DescribedIterable } from "@aidc-toolkit/core";
 import { type CharacterSetValidation, Exclusions, NUMERIC_CREATOR } from "@aidc-toolkit/utility";
 import { checkDigit } from "../check.js";
 import { type GTINDescriptor, GTINDescriptors } from "../descriptor/index.js";
@@ -51,15 +52,35 @@ export class ConcreteGTINCreator<
     /**
      * @inheritDoc
      */
-    createGTIN14(indicatorDigit: string, values: Iterable<number | bigint>, sparse?: boolean): Iterable<string>;
+    createGTIN14(indicatorDigit: string, values: Iterable<number> | Iterable<bigint>, sparse?: boolean): DescribedIterable<string, BaseGTINCreator<
+        TIdentifierValidator["prefixType"]
+    >>;
 
-    createGTIN14(indicatorDigit: string, valueOrValues: number | bigint | Iterable<number | bigint>, sparse?: boolean): string | Iterable<string> {
+    createGTIN14(indicatorDigit: string, valueOrValues: number | bigint | Iterable<number> | Iterable<bigint>, sparse?: boolean): string | DescribedIterable<string, BaseGTINCreator<
+        TIdentifierValidator["prefixType"]
+    >> {
         NUMERIC_CREATOR.validate(indicatorDigit, ConcreteGTINCreator.#REQUIRED_INDICATOR_DIGIT_VALIDATION);
 
-        return NUMERIC_CREATOR.create(GTINLengths.GTIN13 - this.prefixProvider.gs1CompanyPrefix.length - 1, valueOrValues, Exclusions.None, sparse === true ? this.tweak : undefined, (reference) => {
-            const partialIdentifier = indicatorDigit + this.prefixProvider.gs1CompanyPrefix + reference;
+        const gs1CompanyPrefix = this.prefixProvider.gs1CompanyPrefix;
+        const referenceLength = GTINLengths.GTIN13 - gs1CompanyPrefix.length - 1;
+
+        /**
+         * Create the final identifier.
+         *
+         * @param reference
+         * Reference.
+         *
+         * @returns
+         * Identifier.
+         */
+        function createFinal(reference: string): string {
+            const partialIdentifier = indicatorDigit + gs1CompanyPrefix + reference;
 
             return partialIdentifier + checkDigit(partialIdentifier);
-        });
+        }
+
+        return typeof valueOrValues !== "object" ?
+            NUMERIC_CREATOR.create(referenceLength, valueOrValues, Exclusions.None, sparse === true ? this.tweak : undefined, createFinal) :
+            NUMERIC_CREATOR.create(referenceLength, valueOrValues, Exclusions.None, sparse === true ? this.tweak : undefined, createFinal, this);
     }
 }

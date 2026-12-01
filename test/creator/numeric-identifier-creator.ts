@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import {
     hasValidCheckDigit,
     isGTINCreator,
+    isIdentifierCreator,
     isNumericIdentifierCreator,
     LeaderTypes,
     type NumericIdentifierCreator
@@ -14,6 +15,7 @@ export function testNumericIdentifierCreator(creator: NumericIdentifierCreator, 
         testIdentifierCreatorCallback(preTestCallback);
 
         test("Mapping", () => {
+            expect(isIdentifierCreator(creator)).toBe(true);
             expect(isNumericIdentifierCreator(creator)).toBe(true);
         });
 

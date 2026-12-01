@@ -1,5 +1,10 @@
-import { mapIterable } from "@aidc-toolkit/core";
-import type { CharacterSetValidation } from "@aidc-toolkit/utility";
+import {
+    createDescribedIterable,
+    type DescribedIterable,
+    getIterableDescriptor,
+    mapIterable
+} from "@aidc-toolkit/core";
+import { CharacterSetCreator, type CharacterSetValidation, i18nextUtilityT } from "@aidc-toolkit/utility";
 import { checkCharacterPair } from "../check.js";
 import {
     getIdentifierDescriptor,
@@ -58,16 +63,18 @@ export class ConcreteNonNumericIdentifierCreator<
     /**
      * @inheritDoc
      */
-    create(references: Iterable<string>): Iterable<string>;
+    create(references: Iterable<string>): DescribedIterable<string, typeof this>;
 
-    create(referenceOrReferences: string | Iterable<string>): string | Iterable<string> {
+    create(referenceOrReferences: string | Iterable<string>): string | DescribedIterable<string, typeof this> {
+        let result: string | DescribedIterable<string, typeof this>;
+
         const referenceCreator = this.referenceCreator;
         const referenceValidation = this.#referenceValidation;
         const prefix = this.prefix;
         const requiresCheckCharacterPair = this.requiresCheckCharacterPair;
 
         /**
-         * Validate a reference and create an identifier.
+         * Create the final identifier.
          *
          * @param reference
          * Reference.
@@ -75,16 +82,50 @@ export class ConcreteNonNumericIdentifierCreator<
          * @returns
          * Identifier.
          */
-        function validateAndCreate(reference: string): string {
-            referenceCreator.validate(reference, referenceValidation);
-
+        function createFinal(reference: string): string {
             const partialIdentifier = prefix + reference;
 
             return requiresCheckCharacterPair ? partialIdentifier + checkCharacterPair(partialIdentifier) : partialIdentifier;
         }
 
-        return typeof referenceOrReferences !== "object" ?
-            validateAndCreate(referenceOrReferences) :
-            mapIterable(referenceOrReferences, validateAndCreate);
+        if (typeof referenceOrReferences !== "object") {
+            referenceCreator.validate(referenceOrReferences, referenceValidation);
+            
+            result = createFinal(referenceOrReferences);
+        } else {
+            let validatedReferences;
+
+            const iterableDescriptor = getIterableDescriptor(referenceOrReferences);
+
+            if (iterableDescriptor !== undefined && iterableDescriptor.source instanceof CharacterSetCreator) {
+                // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Character set creator additional data is the length.
+                const length = iterableDescriptor.additionalData as number;
+
+                if (!referenceCreator.isSubset(iterableDescriptor.source)) {
+                    throw new RangeError(i18nextGS1T("Identifier.invalidCharacterSet", {
+                        component: i18nextGS1T("Identifier.reference")
+                    }));
+                }
+
+                if (length > this.referenceLength) {
+                    throw new RangeError(i18nextUtilityT("CharacterSetValidator.lengthMustBeLessThanOrEqualTo", {
+                        length,
+                        maximumLength: this.referenceLength
+                    }));
+                }
+
+                validatedReferences = referenceOrReferences;
+            } else {
+                validatedReferences = mapIterable(referenceOrReferences, (reference) => {
+                    referenceCreator.validate(reference, referenceValidation);
+
+                    return reference;
+                });
+            }
+
+            result = createDescribedIterable(mapIterable(validatedReferences, createFinal), this);
+        }
+
+        return result;
     }
 }

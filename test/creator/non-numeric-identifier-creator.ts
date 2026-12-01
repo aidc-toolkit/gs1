@@ -1,6 +1,15 @@
-import { Exclusions, Sequence } from "@aidc-toolkit/utility";
+import { DEFAULT_LANGUAGE } from "@aidc-toolkit/core";
+import { Exclusions, NUMERIC_CREATOR, Sequence } from "@aidc-toolkit/utility";
 import { describe, expect, test } from "vitest";
-import { hasValidCheckCharacterPair, isNonNumericIdentifierCreator, type NonNumericIdentifierCreator } from "../../src/index.js";
+import {
+    AI39_CREATOR,
+    AI82_CREATOR,
+    ContentCharacterSets,
+    hasValidCheckCharacterPair,
+    isIdentifierCreator,
+    isNonNumericIdentifierCreator,
+    type NonNumericIdentifierCreator
+} from "../../src/index.js";
 
 const TEST_REFERENCE_LENGTH = 2;
 
@@ -14,6 +23,7 @@ export function testNonNumericIdentifierCreator(creator: NonNumericIdentifierCre
         const referenceSubstringEnd = prefixLength + TEST_REFERENCE_LENGTH;
 
         test("Mapping", () => {
+            expect(isIdentifierCreator(creator)).toBe(true);
             expect(isNonNumericIdentifierCreator(creator)).toBe(true);
         });
 
@@ -80,6 +90,18 @@ export function testNonNumericIdentifierCreator(creator: NonNumericIdentifierCre
                     exclusion: Exclusions.AllNumeric
                 });
             }).not.toThrow(RangeError);
+        });
+
+        test("Described iterable", () => {
+            expect(() => creator.create(NUMERIC_CREATOR.create(creator.referenceLength, new Sequence(0, 10)))).not.toThrow(RangeError);
+
+            const invalidCharacterSetErrorMessage = "Invalid character set for reference";
+
+            expect(() => creator.create((creator.referenceCharacterSet === ContentCharacterSets.AI82 ? AI39_CREATOR : AI82_CREATOR).create(creator.referenceLength, new Sequence(0, 10)))).toThrow(invalidCharacterSetErrorMessage);
+
+            const invalidLengthErrorMessage = `Length ${(creator.referenceLength + 1).toLocaleString(DEFAULT_LANGUAGE)} must be less than or equal to ${creator.referenceLength.toLocaleString(DEFAULT_LANGUAGE)}`;
+
+            expect(() => creator.create(creator.referenceCreator.create(creator.referenceLength + 1, new Sequence(0, 10)))).toThrow(invalidLengthErrorMessage);
         });
     });
 }
