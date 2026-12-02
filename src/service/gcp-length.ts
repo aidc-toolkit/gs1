@@ -1,4 +1,4 @@
-import { mapIterable, omit } from "@aidc-toolkit/core";
+import { mapIterable, omit, type Promisable } from "@aidc-toolkit/core";
 import { type IdentifierType, IdentifierTypes } from "../identifier-type.js";
 import { LeaderTypes } from "../leader-type.js";
 import { i18nextGS1T } from "../locale/i18n.js";
@@ -42,9 +42,9 @@ export class GCPLength {
     static readonly #BINARY_BRANCH = 0x0E;
 
     /**
-     * GS1 Company Prefix length cache.
+     * GS1 Company Prefix length cache or function returning a GS1 Company Prefix length cache.
      */
-    readonly #gcpLengthCache: GCPLengthCache;
+    readonly #gcpLengthCache: GCPLengthCache | (() => Promisable<GCPLengthCache>);
 
     /**
      * GS1 Company Prefix length tree root.
@@ -60,34 +60,35 @@ export class GCPLength {
      * Constructor.
      *
      * @param gcpLengthCache
-     * GS1 Company Prefix length cache.
+     * GS1 Company Prefix length cache or function returning a GS1 Company Prefix length cache.
      */
-    constructor(gcpLengthCache: GCPLengthCache) {
+    constructor(gcpLengthCache: GCPLengthCache | (() => Promisable<GCPLengthCache>)) {
         this.#gcpLengthCache = gcpLengthCache;
     }
 
     /**
-     * Get the shared global instance, initializing it if necessary. Every call to this method will call {@linkcode
-     * GCPLength.load}, so saving the return value is not recommended except for time-limited batch operations.
+     * Initialize the shared global instance. No data is loaded until the instance is accessed using {@linkcode
+     * GCPLength.instance}.
      *
-     * @param cacheInitializer
-     * Optional callback to initialize the cache if the instance is undefined.
-     *
-     * @returns
-     * Shared global instance.
+     * @param gcpLengthCache
+     * GS1 Company Prefix length cache or function returning a GS1 Company Prefix length cache.
      */
-    static async instance(cacheInitializer?: () => GCPLengthCache): Promise<GCPLength> {
-        if (this.#instance === undefined) {
-            if (cacheInitializer === undefined) {
-                throw new RangeError(i18nextGS1T("GCPLength.instanceNotInitialized"));
-            }
+    static initialize(gcpLengthCache: GCPLengthCache | (() => Promisable<GCPLengthCache>)): void {
+        this.#instance = new GCPLength(gcpLengthCache);
+    }
 
-            this.#instance = new GCPLength(cacheInitializer());
+    /**
+     * Shared global instance. Every access to this property will call {@linkcode GCPLength.load} to check for cache
+     * expiry, so saving the value is not recommended except for time-limited batch operations.
+     */
+    static get instance(): Promise<GCPLength> {
+        const instance = this.#instance;
+
+        if (instance === undefined) {
+            throw new RangeError(i18nextGS1T("GCPLength.instanceNotInitialized"));
         }
 
-        await this.#instance.load();
-
-        return this.#instance;
+        return instance.load().then(() => instance);
     }
 
     /**
@@ -303,7 +304,7 @@ export class GCPLength {
     async load(): Promise<void> {
         let root: Root | undefined;
 
-        const gcpLengthCache = this.#gcpLengthCache;
+        const gcpLengthCache = typeof this.#gcpLengthCache === "object" ? this.#gcpLengthCache : await this.#gcpLengthCache();
 
         let nextCheckDateTime = await gcpLengthCache.nextCheckDateTime;
         let cacheDateTime = await gcpLengthCache.cacheDateTime;
