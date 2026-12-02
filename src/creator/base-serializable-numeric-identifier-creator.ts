@@ -39,8 +39,10 @@ export interface BaseSerializableNumericIdentifierCreator<
         (value: number | bigint, serialComponent: string, sparse?: boolean): string;
 
         /**
-         * Create serialized identifiers with a reference based on a numeric value concatenated with serial components. The
-         * value is converted to a reference of the appropriate length using {@linkcode NUMERIC_CREATOR}.
+         * Create serialized identifiers with a reference based on a numeric value concatenated with serial components.
+         * The value is converted to a reference of the appropriate length using {@linkcode NUMERIC_CREATOR}. The
+         * iterable returned includes an {@link IterableDescriptor | iterable descriptor} whose source is this object
+         * and whose additional data is the boolean `true` to indicate that the identifiers include serial components.
          *
          * @param value
          * Numeric value of the reference.
@@ -79,7 +81,9 @@ export interface BaseSerializableNumericIdentifierCreator<
         (baseIdentifier: string, serialComponent: string): string;
 
         /**
-         * Concatenate a base identifier with serial components.
+         * Concatenate a base identifier with serial components. The iterable returned includes an {@link
+         * IterableDescriptor | iterable descriptor} whose source is this object and whose additional data is the
+         * boolean `true` to indicate that the identifiers include serial components.
          *
          * @param baseIdentifier
          * Base identifier.

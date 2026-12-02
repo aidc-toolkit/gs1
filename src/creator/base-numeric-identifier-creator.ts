@@ -51,7 +51,8 @@ export interface BaseNumericIdentifierCreator<
 
         /**
          * Create identifiers with references based on numeric values. The values are converted to references of the
-         * appropriate length using {@linkcode NUMERIC_CREATOR}.
+         * appropriate length using {@linkcode NUMERIC_CREATOR}. The iterable returned includes an {@link
+         * IterableDescriptor | iterable descriptor} whose source is this object with no additional data.
          *
          * @param values
          * Numeric values.
@@ -71,7 +72,8 @@ export interface BaseNumericIdentifierCreator<
     };
 
     /**
-     * Create all identifiers for the prefix from `0` to `capacity - 1`.
+     * Create all identifiers for the prefix from `0` to `capacity - 1`. The iterable returned includes an {@link
+     * IterableDescriptor | iterable descriptor} whose source is this object with no additional data.
      *
      * The implementation creates the strings only as needed using an internal generator function. Although the result
      * is equivalent to calling `creator.create(new Sequence(0, creator.capacity))`, this method is significantly
