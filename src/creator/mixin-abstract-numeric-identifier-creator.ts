@@ -28,7 +28,7 @@ export type MixinNumericIdentifierCreatorConstructor<
         TIdentifierValidator["leaderType"]
     >
 > = AbstractConstructor<
-    [prefixProvider: PrefixProvider, prefix: string, identifierDescriptor: TIdentifierDescriptor],
+    [identifierDescriptor: TIdentifierDescriptor, prefixProvider: PrefixProvider, prefix: string],
     TMixinIdentifierValidator & BaseNumericIdentifierCreator<
         TIdentifierValidator["identifierType"],
         TIdentifierValidator["prefixType"],
@@ -98,17 +98,17 @@ export function MixinAbstractNumericIdentifierCreator<
         /**
          * Constructor.
          *
+         * @param identifierDescriptor
+         * Identifier descriptor to pass to identifier validator constructor.
+         *
          * @param prefixProvider
          * Prefix provider.
          *
          * @param prefix
          * Prefix within prefix provider to use to calculate reference length.
-         *
-         * @param identifierDescriptor
-         * Identifier descriptor to pass to identifier validator constructor.
          */
-        protected constructor(prefixProvider: PrefixProvider, prefix: string, identifierDescriptor: TIdentifierDescriptor) {
-            super(prefixProvider, prefix, 1, identifierDescriptor);
+        protected constructor(identifierDescriptor: TIdentifierDescriptor, prefixProvider: PrefixProvider, prefix: string) {
+            super(identifierDescriptor, prefixProvider, prefix, 1);
 
             // Capacity is always in number range.
             this.#capacity = Number(CharacterSetCreator.powerOf10(this.referenceLength));

@@ -23,13 +23,13 @@ export class ConcreteNonSerializableNumericIdentifierCreator<
     /**
      * Constructor.
      *
-     * @param prefixProvider
-     * Prefix provider.
-     *
      * @param identifierType
      * Identifier type.
+     *
+     * @param prefixProvider
+     * Prefix provider.
      */
-    constructor(prefixProvider: PrefixProvider, identifierType: TIdentifierValidator["identifierType"]) {
-        super(prefixProvider, NonSerializableNumericIdentifierDescriptors[identifierType]);
+    constructor(identifierType: TIdentifierValidator["identifierType"], prefixProvider: PrefixProvider) {
+        super(NonSerializableNumericIdentifierDescriptors[identifierType], prefixProvider);
     }
 }

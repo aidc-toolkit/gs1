@@ -38,14 +38,14 @@ export class ConcreteNonNumericIdentifierCreator<
     /**
      * Constructor.
      *
-     * @param prefixProvider
-     * Prefix provider.
-     *
      * @param identifierType
      * Identifier type.
+     *
+     * @param prefixProvider
+     * Prefix provider.
      */
-    constructor(prefixProvider: PrefixProvider, identifierType: TIdentifierValidator["identifierType"]) {
-        super(prefixProvider, prefixProvider.gs1CompanyPrefix, 2 * Number(getIdentifierDescriptor(identifierType).requiresCheckCharacterPair), NonNumericIdentifierDescriptors[identifierType]);
+    constructor(identifierType: TIdentifierValidator["identifierType"], prefixProvider: PrefixProvider) {
+        super(NonNumericIdentifierDescriptors[identifierType], prefixProvider, prefixProvider.gs1CompanyPrefix, 2 * Number(getIdentifierDescriptor(identifierType).requiresCheckCharacterPair));
 
         this.#referenceValidation = {
             minimumLength: 1,

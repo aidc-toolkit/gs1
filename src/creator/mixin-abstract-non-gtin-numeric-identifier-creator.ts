@@ -20,7 +20,7 @@ export type MixinNonGTINNumericIdentifierCreatorConstructor<
         TIdentifierValidator["leaderType"]
     >
 > = AbstractConstructor<
-    [prefixProvider: PrefixProvider, identifierDescriptor: TIdentifierDescriptor],
+    [identifierDescriptor: TIdentifierDescriptor, prefixProvider: PrefixProvider],
     TMixinIdentifierValidator & BaseNonGTINNumericIdentifierCreator<
         TIdentifierValidator["identifierType"],
         TIdentifierValidator["leaderType"]
@@ -73,14 +73,14 @@ export function MixinAbstractNonGTINNumericIdentifierCreator<
         /**
          * Constructor.
          *
-         * @param prefixProvider
-         * Prefix provider.
-         *
          * @param identifierDescriptor
          * Identifier descriptor to pass to identifier validator constructor.
+         *
+         * @param prefixProvider
+         * Prefix provider.
          */
-        protected constructor(prefixProvider: PrefixProvider, identifierDescriptor: TIdentifierDescriptor) {
-            super(prefixProvider, prefixProvider.gs1CompanyPrefix, identifierDescriptor);
+        protected constructor(identifierDescriptor: TIdentifierDescriptor, prefixProvider: PrefixProvider) {
+            super(identifierDescriptor, prefixProvider, prefixProvider.gs1CompanyPrefix);
         }
     }
 

@@ -85,11 +85,11 @@ export abstract class IdentifierCreatorManager {
                 }
 
                 if (isNonSerializableNumericIdentifierType(identifierType)) {
-                    identifierCreator = new ConcreteNonSerializableNumericIdentifierCreator(prefixProvider, identifierType);
+                    identifierCreator = new ConcreteNonSerializableNumericIdentifierCreator(identifierType, prefixProvider);
                 } else if (isSerializableNumericIdentifierType(identifierType)) {
-                    identifierCreator = new ConcreteSerializableNumericIdentifierCreator(prefixProvider, identifierType);
+                    identifierCreator = new ConcreteSerializableNumericIdentifierCreator(identifierType, prefixProvider);
                 } else if (isNonNumericIdentifierType(identifierType)) {
-                    identifierCreator = new ConcreteNonNumericIdentifierCreator(prefixProvider, identifierType);
+                    identifierCreator = new ConcreteNonNumericIdentifierCreator(identifierType, prefixProvider);
                 } else {
                     // Application error; no localization necessary.
                     throw new Error("Unknown identifier type");

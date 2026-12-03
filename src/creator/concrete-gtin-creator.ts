@@ -34,7 +34,7 @@ export class ConcreteGTINCreator<
      * Prefix provider.
      */
     constructor(prefixProvider: PrefixProvider) {
-        super(prefixProvider, prefixProvider.prefix, GTINDescriptors[prefixProvider.prefixType]);
+        super(GTINDescriptors[prefixProvider.prefixType], prefixProvider, prefixProvider.prefix);
     }
 
     /**

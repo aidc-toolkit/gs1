@@ -29,14 +29,14 @@ export class ConcreteSerializableNumericIdentifierCreator<
     /**
      * Constructor.
      *
-     * @param prefixProvider
-     * Prefix provider.
-     *
      * @param identifierType
      * Identifier type.
+     *
+     * @param prefixProvider
+     * Prefix provider.
      */
-    constructor(prefixProvider: PrefixProvider, identifierType: TIdentifierValidator["identifierType"]) {
-        super(prefixProvider, SerializableNumericIdentifierDescriptors[identifierType]);
+    constructor(identifierType: TIdentifierValidator["identifierType"], prefixProvider: PrefixProvider) {
+        super(SerializableNumericIdentifierDescriptors[identifierType], prefixProvider);
     }
 
     /**

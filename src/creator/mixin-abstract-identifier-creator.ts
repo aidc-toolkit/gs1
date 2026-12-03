@@ -19,7 +19,7 @@ export type MixinIdentifierCreatorConstructor<
         TIdentifierValidation
     >
 > = AbstractConstructor<
-    [prefixProvider: PrefixProvider, prefix: string, checkAllowance: number, identifierDescriptor: TIdentifierDescriptor],
+    [identifierDescriptor: TIdentifierDescriptor, prefixProvider: PrefixProvider, prefix: string, checkAllowance: number],
     TMixinIdentifierValidator & BaseIdentifierCreator<
         TIdentifierValidator["identifierType"],
         TIdentifierValidator["prefixType"],
@@ -91,6 +91,9 @@ export function MixinAbstractIdentifierCreator<
         /**
          * Constructor.
          *
+         * @param identifierDescriptor
+         * Identifier descriptor to pass to identifier validator constructor.
+         *
          * @param prefixProvider
          * Prefix provider.
          *
@@ -99,11 +102,8 @@ export function MixinAbstractIdentifierCreator<
          *
          * @param checkAllowance
          * Number of characters to allow for check digit or check character pair.
-         *
-         * @param identifierDescriptor
-         * Identifier descriptor to pass to identifier validator constructor.
          */
-        protected constructor(prefixProvider: PrefixProvider, prefix: string, checkAllowance: number, identifierDescriptor: TIdentifierDescriptor) {
+        protected constructor(identifierDescriptor: TIdentifierDescriptor, prefixProvider: PrefixProvider, prefix: string, checkAllowance: number) {
             super(identifierDescriptor);
 
             this.#prefixProvider = prefixProvider;
