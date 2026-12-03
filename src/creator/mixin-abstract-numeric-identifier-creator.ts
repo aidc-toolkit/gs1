@@ -16,22 +16,6 @@ import {
 } from "./mixin-abstract-identifier-creator.js";
 
 /**
- * Numeric identifier creator constructor type, which delegates to a numeric identifier validator constructor.
- */
-type NumericIdentifierCreatorConstructor<
-    TIdentifierDescriptor extends NumericIdentifierDescriptor,
-    TIdentifierValidator extends TIdentifierDescriptor & NumericIdentifierValidator
-> = AbstractConstructor<
-    [prefixProvider: PrefixProvider, prefix: string, identifierDescriptor: TIdentifierDescriptor],
-    BaseNumericIdentifierCreator<
-        TIdentifierValidator["identifierType"],
-        TIdentifierValidator["prefixType"],
-        TIdentifierValidator["length"],
-        TIdentifierValidator["leaderType"]
-    >
->;
-
-/**
  * Mixin numeric identifier creator constructor type, which includes the numeric identifier validator type.
  */
 export type MixinNumericIdentifierCreatorConstructor<
@@ -44,8 +28,13 @@ export type MixinNumericIdentifierCreatorConstructor<
         TIdentifierValidator["leaderType"]
     >
 > = AbstractConstructor<
-    ConstructorParameters<NumericIdentifierCreatorConstructor<TIdentifierDescriptor, TIdentifierValidator>>,
-    InstanceType<NumericIdentifierCreatorConstructor<TIdentifierDescriptor, TIdentifierValidator>> & TMixinIdentifierValidator
+    [prefixProvider: PrefixProvider, prefix: string, identifierDescriptor: TIdentifierDescriptor],
+    TMixinIdentifierValidator & BaseNumericIdentifierCreator<
+        TIdentifierValidator["identifierType"],
+        TIdentifierValidator["prefixType"],
+        TIdentifierValidator["length"],
+        TIdentifierValidator["leaderType"]
+    >
 >;
 
 /**

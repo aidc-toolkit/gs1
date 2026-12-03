@@ -5,24 +5,6 @@ import type { IdentifierValidator, PrefixProvider } from "../validator/index.js"
 import type { BaseIdentifierCreator } from "./base-identifier-creator.js";
 
 /**
- * Identifier creator constructor type, which delegates to an identifier validator constructor.
- */
-type IdentifierCreatorConstructor<
-    TIdentifierDescriptor extends IdentifierDescriptor,
-    TIdentifierValidator extends TIdentifierDescriptor & IdentifierValidator,
-    TIdentifierValidation extends IdentifierValidation
-> = AbstractConstructor<
-    [prefixProvider: PrefixProvider, prefix: string, checkAllowance: number, identifierDescriptor: TIdentifierDescriptor],
-    BaseIdentifierCreator<
-        TIdentifierValidator["identifierType"],
-        TIdentifierValidator["prefixType"],
-        TIdentifierValidator["length"],
-        TIdentifierValidator["referenceCharacterSet"],
-        TIdentifierValidation
-    >
->;
-
-/**
  * Mixin identifier creator constructor type, which includes the identifier validator type.
  */
 export type MixinIdentifierCreatorConstructor<
@@ -37,8 +19,14 @@ export type MixinIdentifierCreatorConstructor<
         TIdentifierValidation
     >
 > = AbstractConstructor<
-    ConstructorParameters<IdentifierCreatorConstructor<TIdentifierDescriptor, TIdentifierValidator, TIdentifierValidation>>,
-    InstanceType<IdentifierCreatorConstructor<TIdentifierDescriptor, TIdentifierValidator, TIdentifierValidation>> & TMixinIdentifierValidator
+    [prefixProvider: PrefixProvider, prefix: string, checkAllowance: number, identifierDescriptor: TIdentifierDescriptor],
+    TMixinIdentifierValidator & BaseIdentifierCreator<
+        TIdentifierValidator["identifierType"],
+        TIdentifierValidator["prefixType"],
+        TIdentifierValidator["length"],
+        TIdentifierValidator["referenceCharacterSet"],
+        TIdentifierValidation
+    >
 >;
 
 /**

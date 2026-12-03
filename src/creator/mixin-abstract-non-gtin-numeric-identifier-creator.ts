@@ -9,21 +9,6 @@ import {
 } from "./mixin-abstract-numeric-identifier-creator.js";
 
 /**
- * Non-GTIN numeric identifier creator constructor type, which delegates to a non-GTIN numeric identifier validator
- * constructor.
- */
-type NonGTINNumericIdentifierCreatorConstructor<
-    TIdentifierDescriptor extends NonGTINNumericIdentifierDescriptor,
-    TIdentifierValidator extends TIdentifierDescriptor & NonGTINNumericIdentifierValidator
-> = AbstractConstructor<
-    [prefixProvider: PrefixProvider, identifierDescriptor: TIdentifierDescriptor],
-    BaseNonGTINNumericIdentifierCreator<
-        TIdentifierValidator["identifierType"],
-        TIdentifierValidator["leaderType"]
-    >
->;
-
-/**
  * Mixin non-GTIN numeric identifier creator constructor type, which includes the non-GTIN numeric identifier validator
  * type.
  */
@@ -35,8 +20,11 @@ export type MixinNonGTINNumericIdentifierCreatorConstructor<
         TIdentifierValidator["leaderType"]
     >
 > = AbstractConstructor<
-    ConstructorParameters<NonGTINNumericIdentifierCreatorConstructor<TIdentifierDescriptor, TIdentifierValidator>>,
-    InstanceType<NonGTINNumericIdentifierCreatorConstructor<TIdentifierDescriptor, TIdentifierValidator>> & TMixinIdentifierValidator
+    [prefixProvider: PrefixProvider, identifierDescriptor: TIdentifierDescriptor],
+    TMixinIdentifierValidator & BaseNonGTINNumericIdentifierCreator<
+        TIdentifierValidator["identifierType"],
+        TIdentifierValidator["leaderType"]
+    >
 >;
 
 /**
