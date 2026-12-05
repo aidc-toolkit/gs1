@@ -2,7 +2,9 @@ import {
     createDescribedIterable,
     type DescribedIterable,
     getIterableDescriptor,
-    mapIterable
+    mapIterable,
+    type OrDescribedIterable,
+    type OrIterable
 } from "@aidc-toolkit/core";
 import { CharacterSetCreator, type CharacterSetValidation, i18nextUtilityT } from "@aidc-toolkit/utility";
 import { checkCharacterPair } from "../check.js";
@@ -65,8 +67,8 @@ export class ConcreteNonNumericIdentifierCreator<
      */
     create(references: Iterable<string>): DescribedIterable<string, typeof this>;
 
-    create(referenceOrReferences: string | Iterable<string>): string | DescribedIterable<string, typeof this> {
-        let result: string | DescribedIterable<string, typeof this>;
+    create(referenceOrReferences: OrIterable<string>): OrDescribedIterable<string, typeof this> {
+        let result: OrDescribedIterable<string, typeof this>;
 
         const referenceCreator = this.referenceCreator;
         const referenceValidation = this.#referenceValidation;

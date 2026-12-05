@@ -1,4 +1,4 @@
-import type { DescribedIterable } from "@aidc-toolkit/core";
+import type { DescribedIterable, UnionIterable } from "@aidc-toolkit/core";
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Used in JSDoc.
 import type { NUMERIC_CREATOR } from "@aidc-toolkit/utility";
 import type { ContentCharacterSets } from "../content-character-set.js";
@@ -63,7 +63,7 @@ export interface BaseNumericIdentifierCreator<
          * @returns
          * Identifiers.
          */
-        (values: Iterable<number> | Iterable<bigint>, sparse?: boolean): DescribedIterable<string, BaseNumericIdentifierCreator<
+        (values: UnionIterable<number | bigint>, sparse?: boolean): DescribedIterable<string, BaseNumericIdentifierCreator<
             TIdentifierType,
             TPrefixType,
             TLength,

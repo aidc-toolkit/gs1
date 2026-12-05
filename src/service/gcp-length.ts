@@ -1,4 +1,4 @@
-import { mapIterable, omit, type Promisable } from "@aidc-toolkit/core";
+import { mapIterable, omit, type OrIterable, type Promisable } from "@aidc-toolkit/core";
 import { type IdentifierType, IdentifierTypes } from "../identifier-type.js";
 import { LeaderTypes } from "../leader-type.js";
 import { i18nextGS1T } from "../locale/i18n.js";
@@ -433,7 +433,7 @@ export class GCPLength {
      */
     lengthOf(identifierType: IdentifierType, identifiers: Iterable<string>): Iterable<number>;
 
-    lengthOf(identifierType: IdentifierType, identifierOrIdentifiers: string | Iterable<string>): number | Iterable<number> {
+    lengthOf(identifierType: IdentifierType, identifierOrIdentifiers: OrIterable<string>): OrIterable<number> {
         const root = this.root;
 
         /**

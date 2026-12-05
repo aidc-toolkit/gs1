@@ -2,7 +2,9 @@ import {
     createDescribedIterable,
     type DescribedIterable,
     getIterableDescriptor,
-    mapIterable
+    mapIterable,
+    type OrDescribedIterable,
+    type OrIterable
 } from "@aidc-toolkit/core";
 import { CharacterSetCreator, i18nextUtilityT } from "@aidc-toolkit/utility";
 import {
@@ -51,11 +53,11 @@ export class ConcreteSerializableNumericIdentifierCreator<
      * @returns
      * Serialized identifier or identifiers.
      */
-    #concatenateValidated(baseIdentifier: string, serialComponentOrComponents: string | Iterable<string>): string | DescribedIterable<string, BaseSerializableNumericIdentifierCreator<
+    #concatenateValidated(baseIdentifier: string, serialComponentOrComponents: OrIterable<string>): OrDescribedIterable<string, BaseSerializableNumericIdentifierCreator<
         TIdentifierValidator["identifierType"],
         TIdentifierValidator["serialComponentCharacterSet"]
     >, boolean> {
-        let result: string | DescribedIterable<string, BaseSerializableNumericIdentifierCreator<
+        let result: OrDescribedIterable<string, BaseSerializableNumericIdentifierCreator<
             TIdentifierValidator["identifierType"],
             TIdentifierValidator["serialComponentCharacterSet"]
         >, boolean>;
@@ -130,7 +132,7 @@ export class ConcreteSerializableNumericIdentifierCreator<
         TIdentifierValidator["serialComponentCharacterSet"]
     >, boolean>;
 
-    createSerialized(value: number | bigint, serialComponentOrComponents: string | Iterable<string>, sparse?: boolean): string | DescribedIterable<string, BaseSerializableNumericIdentifierCreator<
+    createSerialized(value: number | bigint, serialComponentOrComponents: OrIterable<string>, sparse?: boolean): OrDescribedIterable<string, BaseSerializableNumericIdentifierCreator<
         TIdentifierValidator["identifierType"],
         TIdentifierValidator["serialComponentCharacterSet"]
     >, boolean> {
@@ -150,7 +152,7 @@ export class ConcreteSerializableNumericIdentifierCreator<
         TIdentifierValidator["serialComponentCharacterSet"]
     >, boolean>;
 
-    concatenate(baseIdentifier: string, serialComponentOrComponents: string | Iterable<string>): string | DescribedIterable<string, BaseSerializableNumericIdentifierCreator<
+    concatenate(baseIdentifier: string, serialComponentOrComponents: OrIterable<string>): OrDescribedIterable<string, BaseSerializableNumericIdentifierCreator<
         TIdentifierValidator["identifierType"],
         TIdentifierValidator["serialComponentCharacterSet"]
     >, boolean> {

@@ -1,4 +1,4 @@
-import type { DescribedIterable } from "@aidc-toolkit/core";
+import type { DescribedIterable, UnionIterable } from "@aidc-toolkit/core";
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Used in JSDoc.
 import type { NUMERIC_CREATOR } from "@aidc-toolkit/utility";
 import type { GTINBaseLength } from "../gtin-length.js";
@@ -52,7 +52,7 @@ export interface BaseGTINCreator<
          * @returns
          * GTIN-14s.
          */
-        (indicatorDigit: string, values: Iterable<number> | Iterable<bigint>, sparse?: boolean): DescribedIterable<string, BaseGTINCreator<
+        (indicatorDigit: string, values: UnionIterable<number | bigint>, sparse?: boolean): DescribedIterable<string, BaseGTINCreator<
             TPrefixType
         >>;
     };

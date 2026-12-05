@@ -1,4 +1,10 @@
-import type { AbstractConstructor, DescribedIterable } from "@aidc-toolkit/core";
+import type {
+    AbstractConstructor,
+    DescribedIterable,
+    OrDescribedIterable,
+    OrUnionIterable,
+    UnionIterable
+} from "@aidc-toolkit/core";
 import { createDescribedIterable } from "@aidc-toolkit/core";
 import { CharacterSetCreator, Exclusions, NUMERIC_CREATOR } from "@aidc-toolkit/utility";
 import { checkDigit, checkDigitSum } from "../check.js";
@@ -158,14 +164,14 @@ export function MixinAbstractNumericIdentifierCreator<
         /**
          * @inheritDoc
          */
-        create(values: Iterable<number> | Iterable<bigint>, sparse?: boolean): DescribedIterable<string, BaseNumericIdentifierCreator<
+        create(values: UnionIterable<number | bigint>, sparse?: boolean): DescribedIterable<string, BaseNumericIdentifierCreator<
             TIdentifierValidator["identifierType"],
             TIdentifierValidator["prefixType"],
             TIdentifierValidator["length"],
             TIdentifierValidator["leaderType"]
         >>;
 
-        create(valueOrValues: number | bigint | Iterable<number> | Iterable<bigint>, sparse?: boolean): string | DescribedIterable<string, BaseNumericIdentifierCreator<
+        create(valueOrValues: OrUnionIterable<number | bigint>, sparse?: boolean): OrDescribedIterable<string, BaseNumericIdentifierCreator<
             TIdentifierValidator["identifierType"],
             TIdentifierValidator["prefixType"],
             TIdentifierValidator["length"],

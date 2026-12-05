@@ -1,4 +1,4 @@
-import type { DescribedIterable } from "@aidc-toolkit/core";
+import type { DescribedIterable, OrDescribedIterable, OrUnionIterable, UnionIterable } from "@aidc-toolkit/core";
 import { type CharacterSetValidation, Exclusions, NUMERIC_CREATOR } from "@aidc-toolkit/utility";
 import { checkDigit } from "../check.js";
 import { type GTINDescriptor, GTINDescriptors } from "../descriptor/index.js";
@@ -52,11 +52,11 @@ export class ConcreteGTINCreator<
     /**
      * @inheritDoc
      */
-    createGTIN14(indicatorDigit: string, values: Iterable<number> | Iterable<bigint>, sparse?: boolean): DescribedIterable<string, BaseGTINCreator<
+    createGTIN14(indicatorDigit: string, values: UnionIterable<number | bigint>, sparse?: boolean): DescribedIterable<string, BaseGTINCreator<
         TIdentifierValidator["prefixType"]
     >>;
 
-    createGTIN14(indicatorDigit: string, valueOrValues: number | bigint | Iterable<number> | Iterable<bigint>, sparse?: boolean): string | DescribedIterable<string, BaseGTINCreator<
+    createGTIN14(indicatorDigit: string, valueOrValues: OrUnionIterable<number | bigint>, sparse?: boolean): OrDescribedIterable<string, BaseGTINCreator<
         TIdentifierValidator["prefixType"]
     >> {
         NUMERIC_CREATOR.validate(indicatorDigit, ConcreteGTINCreator.#REQUIRED_INDICATOR_DIGIT_VALIDATION);
