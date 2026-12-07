@@ -95,11 +95,11 @@ export function testNonNumericIdentifierCreator(creator: NonNumericIdentifierCre
         test("Described iterable", () => {
             expect(() => creator.create(NUMERIC_CREATOR.create(creator.referenceLength, new Sequence(0, 10)))).not.toThrow(RangeError);
 
-            const invalidCharacterSetErrorMessage = "Invalid character set for reference";
+            const incompatibleCharacterSetErrorMessage = "Incompatible character set for reference";
 
-            expect(() => creator.create((creator.referenceCharacterSet === ContentCharacterSets.AI82 ? AI39_CREATOR : AI82_CREATOR).create(creator.referenceLength, new Sequence(0, 10)))).toThrow(invalidCharacterSetErrorMessage);
+            expect(() => creator.create((creator.referenceCharacterSet === ContentCharacterSets.AI82 ? AI39_CREATOR : AI82_CREATOR).create(creator.referenceLength, new Sequence(0, 10)))).toThrow(incompatibleCharacterSetErrorMessage);
 
-            const invalidLengthErrorMessage = `Length ${(creator.referenceLength + 1).toLocaleString(DEFAULT_LANGUAGE)} must be less than or equal to ${creator.referenceLength.toLocaleString(DEFAULT_LANGUAGE)}`;
+            const invalidLengthErrorMessage = `Length ${(creator.referenceLength + 1).toLocaleString(DEFAULT_LANGUAGE)} of reference must be less than or equal to ${creator.referenceLength.toLocaleString(DEFAULT_LANGUAGE)}`;
 
             expect(() => creator.create(creator.referenceCreator.create(creator.referenceLength + 1, new Sequence(0, 10)))).toThrow(invalidLengthErrorMessage);
         });

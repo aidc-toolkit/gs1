@@ -75,12 +75,12 @@ export function testSerializableNumericIdentifierCreator(creator: SerializableNu
             expect(() => creator.createSerialized(0, NUMERIC_CREATOR.create(creator.serialComponentLength, new Sequence(0, 10)))).not.toThrow(RangeError);
             expect(() => creator.concatenate(baseIdentifier, NUMERIC_CREATOR.create(creator.serialComponentLength, new Sequence(0, 10)))).not.toThrow(RangeError);
 
-            const invalidCharacterSetErrorMessage = "Invalid character set for serial component";
+            const incompatibleCharacterSetErrorMessage = "Incompatible character set for serial component";
             
-            expect(() => creator.createSerialized(0, AI39_CREATOR.create(creator.serialComponentLength, new Sequence(0, 10)))).toThrow(invalidCharacterSetErrorMessage);
-            expect(() => creator.concatenate(baseIdentifier, AI39_CREATOR.create(creator.serialComponentLength, new Sequence(0, 10)))).toThrow(invalidCharacterSetErrorMessage);
+            expect(() => creator.createSerialized(0, AI39_CREATOR.create(creator.serialComponentLength, new Sequence(0, 10)))).toThrow(incompatibleCharacterSetErrorMessage);
+            expect(() => creator.concatenate(baseIdentifier, AI39_CREATOR.create(creator.serialComponentLength, new Sequence(0, 10)))).toThrow(incompatibleCharacterSetErrorMessage);
 
-            const invalidLengthErrorMessage = `Length ${(creator.serialComponentLength + 1).toLocaleString(DEFAULT_LANGUAGE)} must be less than or equal to ${creator.serialComponentLength.toLocaleString(DEFAULT_LANGUAGE)}`;
+            const invalidLengthErrorMessage = `Length ${(creator.serialComponentLength + 1).toLocaleString(DEFAULT_LANGUAGE)} of serial component must be less than or equal to ${creator.serialComponentLength.toLocaleString(DEFAULT_LANGUAGE)}`;
 
             expect(() => creator.createSerialized(0, creator.serialComponentCreator.create(creator.serialComponentLength + 1, new Sequence(0, 10)))).toThrow(invalidLengthErrorMessage);
             expect(() => creator.concatenate(baseIdentifier, creator.serialComponentCreator.create(creator.serialComponentLength + 1, new Sequence(0, 10)))).toThrow(invalidLengthErrorMessage);

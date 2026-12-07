@@ -6,7 +6,7 @@ import {
     type OrDescribedIterable,
     type OrIterable
 } from "@aidc-toolkit/core";
-import { CharacterSetCreator, i18nextUtilityT } from "@aidc-toolkit/utility";
+import { CharacterSetCreator, type CharacterSetCreatorData } from "@aidc-toolkit/utility";
 import {
     type SerializableNumericIdentifierDescriptor,
     SerializableNumericIdentifierDescriptors
@@ -88,21 +88,11 @@ export class ConcreteSerializableNumericIdentifierCreator<
             const iterableDescriptor = getIterableDescriptor(serialComponentOrComponents);
 
             if (iterableDescriptor !== undefined && iterableDescriptor.source instanceof CharacterSetCreator) {
-                // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Character set creator additional data is the length.
-                const length = iterableDescriptor.additionalData as number;
-
-                if (!serialComponentCreator.isSubset(iterableDescriptor.source)) {
-                    throw new RangeError(i18nextGS1T("Identifier.invalidCharacterSet", {
-                        component: i18nextGS1T("Identifier.serialComponent")
-                    }));
-                }
-
-                if (length > this.serialComponentLength) {
-                    throw new RangeError(i18nextUtilityT("CharacterSetValidator.lengthMustBeLessThanOrEqualTo", {
-                        length,
-                        maximumLength: this.serialComponentLength
-                    }));
-                }
+                // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Character set creator data is the additional data.
+                serialComponentCreator.validateSubset(iterableDescriptor.source, iterableDescriptor.additionalData as CharacterSetCreatorData, {
+                    maximumLength: this.serialComponentLength,
+                    component: () => i18nextGS1T("Identifier.serialComponent")
+                });
 
                 validatedSerialComponents = serialComponentOrComponents;
             } else {

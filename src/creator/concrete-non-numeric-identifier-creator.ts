@@ -6,7 +6,7 @@ import {
     type OrDescribedIterable,
     type OrIterable
 } from "@aidc-toolkit/core";
-import { CharacterSetCreator, type CharacterSetValidation, i18nextUtilityT } from "@aidc-toolkit/utility";
+import { CharacterSetCreator, type CharacterSetCreatorData, type CharacterSetValidation } from "@aidc-toolkit/utility";
 import { checkCharacterPair } from "../check.js";
 import {
     getIdentifierDescriptor,
@@ -100,21 +100,11 @@ export class ConcreteNonNumericIdentifierCreator<
             const iterableDescriptor = getIterableDescriptor(referenceOrReferences);
 
             if (iterableDescriptor !== undefined && iterableDescriptor.source instanceof CharacterSetCreator) {
-                // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Character set creator additional data is the length.
-                const length = iterableDescriptor.additionalData as number;
-
-                if (!referenceCreator.isSubset(iterableDescriptor.source)) {
-                    throw new RangeError(i18nextGS1T("Identifier.invalidCharacterSet", {
-                        component: i18nextGS1T("Identifier.reference")
-                    }));
-                }
-
-                if (length > this.referenceLength) {
-                    throw new RangeError(i18nextUtilityT("CharacterSetValidator.lengthMustBeLessThanOrEqualTo", {
-                        length,
-                        maximumLength: this.referenceLength
-                    }));
-                }
+                // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Character set creator data is the additional data.
+                referenceCreator.validateSubset(iterableDescriptor.source, iterableDescriptor.additionalData as CharacterSetCreatorData, {
+                    maximumLength: this.referenceLength,
+                    component: () => i18nextGS1T("Identifier.reference")
+                });
 
                 validatedReferences = referenceOrReferences;
             } else {
