@@ -1,4 +1,4 @@
-import { mapIterable, omit, type OrIterable, type Promisable } from "@aidc-toolkit/core";
+import { mapIterable, omit, type OrIterable } from "@aidc-toolkit/core";
 import { type IdentifierType, IdentifierTypes } from "../identifier-type.js";
 import { LeaderTypes } from "../leader-type.js";
 import { i18nextGS1T } from "../locale/i18n.js";
@@ -42,9 +42,9 @@ export class GCPLength {
     static readonly #BINARY_BRANCH = 0x0E;
 
     /**
-     * GS1 Company Prefix length cache or function returning a GS1 Company Prefix length cache.
+     * GS1 Company Prefix length cache.
      */
-    readonly #gcpLengthCache: GCPLengthCache | (() => Promisable<GCPLengthCache>);
+    readonly #gcpLengthCache: GCPLengthCache;
 
     /**
      * GS1 Company Prefix length tree root.
@@ -60,20 +60,20 @@ export class GCPLength {
      * Constructor.
      *
      * @param gcpLengthCache
-     * GS1 Company Prefix length cache or function returning a GS1 Company Prefix length cache.
+     * GS1 Company Prefix length cache.
      */
-    constructor(gcpLengthCache: GCPLengthCache | (() => Promisable<GCPLengthCache>)) {
+    constructor(gcpLengthCache: GCPLengthCache) {
         this.#gcpLengthCache = gcpLengthCache;
     }
 
     /**
      * Initialize the shared global instance. No data is loaded until the instance is accessed using {@linkcode
-     * GCPLength.instance}.
+     * GCPLength.instance}. Repeated calls will overwrite the shared global instance.
      *
      * @param gcpLengthCache
-     * GS1 Company Prefix length cache or function returning a GS1 Company Prefix length cache.
+     * GS1 Company Prefix length cache.
      */
-    static initialize(gcpLengthCache: GCPLengthCache | (() => Promisable<GCPLengthCache>)): void {
+    static initialize(gcpLengthCache: GCPLengthCache): void {
         this.#instance = new GCPLength(gcpLengthCache);
     }
 
@@ -304,7 +304,7 @@ export class GCPLength {
     async load(): Promise<void> {
         let root: Root | undefined;
 
-        const gcpLengthCache = typeof this.#gcpLengthCache === "object" ? this.#gcpLengthCache : await this.#gcpLengthCache();
+        const gcpLengthCache = this.#gcpLengthCache;
 
         let nextCheckDateTime = await gcpLengthCache.nextCheckDateTime;
         let cacheDateTime = await gcpLengthCache.cacheDateTime;

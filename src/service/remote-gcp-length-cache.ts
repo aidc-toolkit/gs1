@@ -3,6 +3,7 @@ import {
     type AppDataStorage,
     defaultHTTPFetch,
     type HTTPFetch,
+    type Promisable,
     RemoteAppDataStorage,
     WEBSITE_BASE_URL
 } from "@aidc-toolkit/core";
@@ -47,7 +48,7 @@ export class RemoteGCPLengthCache extends GCPLengthCache {
      * @param httpFetch
      * HTTP fetch function.
      */
-    constructor(appDataStorage: AppDataStorage, baseURL: string = RemoteGCPLengthCache.DEFAULT_BASE_URL, httpFetch: HTTPFetch = defaultHTTPFetch) {
+    constructor(appDataStorage: Promisable<AppDataStorage>, baseURL: string = RemoteGCPLengthCache.DEFAULT_BASE_URL, httpFetch: HTTPFetch = defaultHTTPFetch) {
         super(appDataStorage);
 
         this.#remoteAppDataStorage = new RemoteAppDataStorage(baseURL, httpFetch);

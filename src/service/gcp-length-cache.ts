@@ -1,4 +1,4 @@
-import { type AppDataStorage, Cache, omit } from "@aidc-toolkit/core";
+import { type AppDataStorage, Cache, omit, type Promisable } from "@aidc-toolkit/core";
 import {
     type GCPLengthAppData,
     type GCPLengthData,
@@ -34,12 +34,12 @@ export abstract class GCPLengthCache extends Cache<GCPLengthData, GCPLengthData 
     /**
      * Application data storage.
      */
-    readonly #appDataStorage: AppDataStorage;
+    readonly #appDataStorage: Promisable<AppDataStorage>;
 
     /**
      * GS1 Company Prefix application data.
      */
-    #cacheGCPLengthAppData?: GCPLengthAppData;
+    #cacheGCPLengthAppData?: Promise<GCPLengthAppData>;
 
     /**
      * Constructor.
@@ -47,7 +47,7 @@ export abstract class GCPLengthCache extends Cache<GCPLengthData, GCPLengthData 
      * @param appDataStorage
      * Application data storage.
      */
-    constructor(appDataStorage: AppDataStorage) {
+    constructor(appDataStorage: Promisable<AppDataStorage>) {
         super();
 
         this.#appDataStorage = appDataStorage;
@@ -56,49 +56,47 @@ export abstract class GCPLengthCache extends Cache<GCPLengthData, GCPLengthData 
     /**
      * Application data storage.
      */
-    get appDataStorage(): AppDataStorage {
+    protected get appDataStorage(): Promisable<AppDataStorage> {
         return this.#appDataStorage;
     }
 
     /**
-     * Load cached GS1 Company Prefix length application data from application data storage.
-     *
-     * @returns
      * GS1 Company Prefix length application data.
      */
-    async #loadCache(): Promise<GCPLengthAppData> {
-        if (this.#cacheGCPLengthAppData === undefined) {
-            if (!this.appDataStorage.supportsBinary) {
-                // Everything is stored in a single object.
-                const appData = await this.appDataStorage.read(GCPLengthCache.APP_DATA_STORAGE_KEY);
+    get cacheGCPLengthAppData(): Promise<GCPLengthAppData> {
+        this.#cacheGCPLengthAppData ??= Promise.resolve(this.appDataStorage).then(
+            async (appDataStorage) => {
+                let cacheGCPLengthAppData: Promisable<GCPLengthAppData>;
 
-                if (isGCPLengthAppData(appData)) {
-                    this.#cacheGCPLengthAppData = appData;
+                if (!appDataStorage.supportsBinary) {
+                    // Everything is stored in a single object.
+                    cacheGCPLengthAppData = appDataStorage.read(GCPLengthCache.APP_DATA_STORAGE_KEY).then(
+                        appData => isGCPLengthAppData(appData) ?
+                            appData :
+                            {
+                                nextCheckDateTime: new Date(),
+                                gcpLengthData: undefined
+                            }
+                    );
+                } else {
+                    const nextCheckDateTime = await appDataStorage.read(GCPLengthCache.NEXT_CHECK_DATE_TIME_STORAGE_KEY);
+                    const header = await appDataStorage.read(GCPLengthCache.HEADER_STORAGE_KEY);
+                    const data = await appDataStorage.read(GCPLengthCache.DATA_STORAGE_KEY, true);
+
+                    cacheGCPLengthAppData = {
+                        nextCheckDateTime: nextCheckDateTime instanceof Date ? nextCheckDateTime : undefined,
+                        gcpLengthData: isGCPLengthHeader(header) && data instanceof Uint8Array ?
+                            {
+                                ...header,
+                                data
+                            } :
+                            undefined
+                    };
                 }
-            } else {
-                const nextCheckDateTime = await this.appDataStorage.read(GCPLengthCache.NEXT_CHECK_DATE_TIME_STORAGE_KEY);
-                const header = await this.appDataStorage.read(GCPLengthCache.HEADER_STORAGE_KEY);
-                const data = await this.appDataStorage.read(GCPLengthCache.DATA_STORAGE_KEY, true);
 
-                this.#cacheGCPLengthAppData = {
-                    nextCheckDateTime: nextCheckDateTime instanceof Date ? nextCheckDateTime : undefined,
-                    gcpLengthData: isGCPLengthHeader(header) && data instanceof Uint8Array ?
-                        {
-                            ...header,
-                            data
-                        } :
-                        undefined
-                };
+                return cacheGCPLengthAppData;
             }
-        }
-
-        // If there's nothing in the cache yet, create an object with the next check date/time set to now.
-        if (this.#cacheGCPLengthAppData === undefined) {
-            this.#cacheGCPLengthAppData = {
-                nextCheckDateTime: new Date(),
-                gcpLengthData: undefined
-            };
-        }
+        );
 
         return this.#cacheGCPLengthAppData;
     }
@@ -107,21 +105,21 @@ export abstract class GCPLengthCache extends Cache<GCPLengthData, GCPLengthData 
      * @inheritDoc
      */
     override get nextCheckDateTime(): Promise<Date | undefined> {
-        return this.#loadCache().then(gcpLengthAppData => gcpLengthAppData.nextCheckDateTime);
+        return this.cacheGCPLengthAppData.then(gcpLengthAppData => gcpLengthAppData.nextCheckDateTime);
     }
 
     /**
      * @inheritDoc
      */
     override get cacheDateTime(): Promise<Date | undefined> {
-        return this.#loadCache().then(gcpLengthAppData => gcpLengthAppData.gcpLengthData?.dateTime);
+        return this.cacheGCPLengthAppData.then(gcpLengthAppData => gcpLengthAppData.gcpLengthData?.dateTime);
     }
 
     /**
      * @inheritDoc
      */
     override get cacheData(): Promise<GCPLengthData> {
-        return this.#loadCache().then((gcpLengthAppData) => {
+        return this.cacheGCPLengthAppData.then((gcpLengthAppData) => {
             if (gcpLengthAppData.gcpLengthData === undefined) {
                 // Application error; no localization necessary.
                 throw new Error("GS1 Company Prefix length application data not loaded");
@@ -135,22 +133,26 @@ export abstract class GCPLengthCache extends Cache<GCPLengthData, GCPLengthData 
      * @inheritDoc
      */
     override async update(nextCheckDateTime: Date, _cacheDateTime?: Date, cacheData?: GCPLengthData): Promise<void> {
-        this.#cacheGCPLengthAppData = {
+        const updatedGCPLengthAppData: GCPLengthAppData = {
             nextCheckDateTime,
             // Retain existing data if cache data is not provided.
-            gcpLengthData: cacheData ?? this.#cacheGCPLengthAppData?.gcpLengthData
+            gcpLengthData: cacheData ?? (await this.#cacheGCPLengthAppData)?.gcpLengthData
         };
 
-        if (!this.appDataStorage.supportsBinary) {
+        const appDataStorage = await this.appDataStorage;
+
+        if (!appDataStorage.supportsBinary) {
             // Everything is stored in a single object.
-            await this.appDataStorage.write(GCPLengthCache.APP_DATA_STORAGE_KEY, this.#cacheGCPLengthAppData);
+            await appDataStorage.write(GCPLengthCache.APP_DATA_STORAGE_KEY, updatedGCPLengthAppData);
         } else {
-            await this.appDataStorage.write(GCPLengthCache.NEXT_CHECK_DATE_TIME_STORAGE_KEY, nextCheckDateTime);
+            await appDataStorage.write(GCPLengthCache.NEXT_CHECK_DATE_TIME_STORAGE_KEY, nextCheckDateTime);
 
             if (cacheData !== undefined) {
-                await this.appDataStorage.write(GCPLengthCache.HEADER_STORAGE_KEY, omit(cacheData, "data"));
-                await this.appDataStorage.write(GCPLengthCache.DATA_STORAGE_KEY, cacheData.data);
+                await appDataStorage.write(GCPLengthCache.HEADER_STORAGE_KEY, omit(cacheData, "data"));
+                await appDataStorage.write(GCPLengthCache.DATA_STORAGE_KEY, cacheData.data);
             }
         }
+
+        this.#cacheGCPLengthAppData = Promise.resolve(updatedGCPLengthAppData);
     }
 }

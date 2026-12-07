@@ -105,7 +105,7 @@ describe("GS1 Company Prefix length", () => {
     afterAll(rmCache);
 
     test("Load", async () => {
-        const appDataStorage = await LocalAppDataStorage.get(DATA_DIRECTORY);
+        const appDataStorage = LocalAppDataStorage.get(DATA_DIRECTORY);
 
         const gcpLengthCacheJSON1 = new GCPLengthCacheJSON(appDataStorage, 1);
         const gcpLengthCacheJSON2 = new GCPLengthCacheJSON(appDataStorage, 2);
@@ -204,7 +204,7 @@ describe("GS1 Company Prefix length", () => {
             override async update(): Promise<void> {
                 return Promise.resolve();
             }
-        }(await LocalAppDataStorage.get(DATA_DIRECTORY), 2);
+        }(LocalAppDataStorage.get(DATA_DIRECTORY), 2);
 
         const gcpLengthJSON2 = new GCPLength(gcpLengthCacheJSON2);
 
@@ -279,7 +279,7 @@ describe("GS1 Company Prefix length", () => {
 
                 return Promise.resolve();
             }
-        }(await LocalAppDataStorage.get(DATA_DIRECTORY));
+        }(LocalAppDataStorage.get(DATA_DIRECTORY));
 
         const gcpLength = new GCPLength(gcpLengthCache);
 
