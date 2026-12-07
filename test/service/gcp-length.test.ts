@@ -1,91 +1,20 @@
-import { type AppDataStorage, LocalAppDataStorage } from "@aidc-toolkit/core";
+import { LocalAppDataStorage } from "@aidc-toolkit/core";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import {
     GCPLength,
-    GCPLengthCache,
     type GCPLengthData,
-    type GCPLengthHeader,
-    type GCPLengthSourceJSON,
     IdentifierTypes,
-    isGCPLengthHeader,
-    isGCPLengthSourceJSON,
     PrefixManager,
     PrefixTypes,
     PrefixValidator,
     RemoteGCPLengthCache
 } from "../../src/index.js";
 
-const DATA_DIRECTORY = "test/data";
-
-class GCPLengthCacheJSONSource extends GCPLengthCache {
-    readonly #pathKey: string;
-
-    #gcpLengthSourceJSON!: GCPLengthSourceJSON;
-
-    constructor(appDataStorage: AppDataStorage, index: number) {
-        super(appDataStorage);
-
-        this.#pathKey = `gcpprefixformatlist-${index}`;
-    }
-
-    get sourceDateTime(): Promise<Date> {
-        return this.appDataStorage.read(this.#pathKey).then((appData) => {
-            if (!isGCPLengthSourceJSON(appData)) {
-                throw new Error(`File ${this.#pathKey}.json has invalid content`);
-            }
-
-            this.#gcpLengthSourceJSON = appData;
-
-            return new Date(appData.GCPPrefixFormatList.date);
-        });
-    }
-
-    get sourceData(): GCPLengthSourceJSON {
-        return this.#gcpLengthSourceJSON;
-    }
-}
-
-class GCPLengthCacheBinarySource extends GCPLengthCache {
-    readonly #headerPathKey: string;
-
-    readonly #dataPathKey: string;
-
-    #gcpLengthHeader!: GCPLengthHeader;
-
-    constructor(appDataStorage: AppDataStorage, index: number) {
-        super(appDataStorage);
-
-        this.#headerPathKey = `${GCPLengthCache.HEADER_STORAGE_KEY}-${index}`;
-        this.#dataPathKey = `${GCPLengthCache.DATA_STORAGE_KEY}-${index}`;
-    }
-
-    get sourceDateTime(): Promise<Date> {
-        return this.appDataStorage.read(this.#headerPathKey).then((appData) => {
-            if (!isGCPLengthHeader(appData)) {
-                throw new Error(`File ${this.#headerPathKey}.json not found or has invalid content`);
-            }
-            
-            this.#gcpLengthHeader = appData;
-            
-            return appData.dateTime;
-        });
-    }
-
-    get sourceData(): Promise<GCPLengthData> {
-        return this.appDataStorage.read(this.#dataPathKey, true).then((appData) => {
-            if (!(appData instanceof Uint8Array)) {
-                throw new Error(`File ${this.#dataPathKey}.bin not found or has invalid content`);
-            }
-            
-            return {
-                ...this.#gcpLengthHeader,
-                data: appData
-            };
-        });
-    }
-}
+import { DATA_DIRECTORY } from "./data-directory.js";
+import { GCPLengthCacheBinary } from "./gcp-length-cache-binary.js";
+import { GCPLengthCacheJSON } from "./gcp-length-cache-json.js";
 
 const NEXT_CHECK_DATE_TIME_PATH = path.resolve(DATA_DIRECTORY, "gcp-length-next-check-date-time.json");
 
@@ -178,23 +107,23 @@ describe("GS1 Company Prefix length", () => {
     test("Load", async () => {
         const appDataStorage = await LocalAppDataStorage.get(DATA_DIRECTORY);
 
-        const gcpLengthCacheJSON1Source = new GCPLengthCacheJSONSource(appDataStorage, 1);
-        const gcpLengthCacheJSON2Source = new GCPLengthCacheJSONSource(appDataStorage, 2);
-        const gcpLengthCacheBinary1Source = new GCPLengthCacheBinarySource(appDataStorage, 1);
-        const gcpLengthCacheBinary2Source = new GCPLengthCacheBinarySource(appDataStorage, 2);
+        const gcpLengthCacheJSON1 = new GCPLengthCacheJSON(appDataStorage, 1);
+        const gcpLengthCacheJSON2 = new GCPLengthCacheJSON(appDataStorage, 2);
+        const gcpLengthCacheBinary1 = new GCPLengthCacheBinary(appDataStorage, 1);
+        const gcpLengthCacheBinary2 = new GCPLengthCacheBinary(appDataStorage, 2);
 
         let root1: Root | undefined;
         let root2: Root | undefined;
         let nextCheckDateTime: Date | undefined;
 
-        const gcpLengthJSON1Source = new GCPLength(gcpLengthCacheJSON1Source);
+        const gcpLengthJSON1 = new GCPLength(gcpLengthCacheJSON1);
 
         // Binary not available, JSON 1 available.
-        await expect(gcpLengthJSON1Source.load().then(() => {
-            root1 = gcpLengthJSON1Source.root;
+        await expect(gcpLengthJSON1.load().then(() => {
+            root1 = gcpLengthJSON1.root;
         })).resolves.not.toThrow(RangeError);
 
-        nextCheckDateTime = await gcpLengthCacheJSON1Source.nextCheckDateTime;
+        nextCheckDateTime = await gcpLengthCacheJSON1.nextCheckDateTime;
 
         expect(root1).not.toBeUndefined();
         expect(nextCheckDateTime).not.toBeUndefined();
@@ -203,11 +132,11 @@ describe("GS1 Company Prefix length", () => {
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- Known to be defined.
         expect(new Date().getTime() + 24 * 60 * 60 * 1000 - nextCheckDateTime!.getTime()).toBeLessThan(10000);
 
-        const gcpLengthBinary1Source = new GCPLength(gcpLengthCacheBinary1Source);
+        const gcpLengthBinary1 = new GCPLength(gcpLengthCacheBinary1);
 
         // Binary available, binary 1 not available but not in next check date/time window.
-        await expect(gcpLengthBinary1Source.load().then(() => {
-            root2 = gcpLengthBinary1Source.root;
+        await expect(gcpLengthBinary1.load().then(() => {
+            root2 = gcpLengthBinary1.root;
         })).resolves.not.toThrow(RangeError);
 
         expect(root2).not.toBeUndefined();
@@ -220,14 +149,14 @@ describe("GS1 Company Prefix length", () => {
         saveBinary(1);
         rm(NEXT_CHECK_DATE_TIME_PATH);
 
-        const gcpLengthJSON2Source = new GCPLength(gcpLengthCacheJSON2Source);
+        const gcpLengthJSON2 = new GCPLength(gcpLengthCacheJSON2);
 
         // Binary not available, JSON 2 available.
-        await expect(gcpLengthJSON2Source.load().then(() => {
-            root2 = gcpLengthJSON2Source.root;
+        await expect(gcpLengthJSON2.load().then(() => {
+            root2 = gcpLengthJSON2.root;
         })).resolves.not.toThrow(RangeError);
 
-        nextCheckDateTime = await gcpLengthCacheJSON2Source.nextCheckDateTime;
+        nextCheckDateTime = await gcpLengthCacheJSON2.nextCheckDateTime;
 
         expect(root2).not.toBeUndefined();
         expect(nextCheckDateTime).not.toBeUndefined();
@@ -235,11 +164,11 @@ describe("GS1 Company Prefix length", () => {
         saveBinary(2);
         restoreBinary(1);
 
-        const gcpLengthBinary2Source = new GCPLength(gcpLengthCacheBinary2Source);
+        const gcpLengthBinary2 = new GCPLength(gcpLengthCacheBinary2);
 
         // Binary available, binary 2 available and more recent but not in next check date/time window.
-        await expect(gcpLengthBinary2Source.load().then(() => {
-            root2 = gcpLengthBinary2Source.root;
+        await expect(gcpLengthBinary2.load().then(() => {
+            root2 = gcpLengthBinary2.root;
         })).resolves.not.toThrow(RangeError);
 
         // No change.
@@ -247,11 +176,11 @@ describe("GS1 Company Prefix length", () => {
             verifyEqual("", root1, root2);
         }).not.toThrow(RangeError);
 
-        await gcpLengthCacheBinary2Source.update(new Date());
+        await gcpLengthCacheBinary2.update(new Date());
 
         // Binary 1 available, binary 2 available and more recent and in next check date/time window.
-        await expect(gcpLengthBinary2Source.load().then(() => {
-            root2 = gcpLengthBinary2Source.root;
+        await expect(gcpLengthBinary2.load().then(() => {
+            root2 = gcpLengthBinary2.root;
         })).resolves.not.toThrow(RangeError);
 
         expect(root2).not.toBeUndefined();
@@ -263,7 +192,7 @@ describe("GS1 Company Prefix length", () => {
     });
 
     test("Identifiers", async () => {
-        const gcpLengthCacheJSON2Source = new class extends GCPLengthCacheJSONSource {
+        const gcpLengthCacheJSON2 = new class extends GCPLengthCacheJSON {
             override get nextCheckDateTime(): Promise<Date | undefined> {
                 return Promise.resolve(undefined);
             }
@@ -277,24 +206,24 @@ describe("GS1 Company Prefix length", () => {
             }
         }(await LocalAppDataStorage.get(DATA_DIRECTORY), 2);
 
-        const gcpLengthJSON2Source = new GCPLength(gcpLengthCacheJSON2Source);
+        const gcpLengthJSON2 = new GCPLength(gcpLengthCacheJSON2);
 
-        await expect(gcpLengthJSON2Source.load()).resolves.not.toThrow(RangeError);
+        await expect(gcpLengthJSON2.load()).resolves.not.toThrow(RangeError);
 
         function testIdentifiers(prefixManager: PrefixManager, prefixLength: number): void {
-            expect(gcpLengthJSON2Source.lengthOf(IdentifierTypes.GTIN, prefixManager.gtinCreator.create(0, true))).toBe(prefixLength);
-            expect(gcpLengthJSON2Source.lengthOf(IdentifierTypes.GTIN, prefixManager.gtinCreator.createGTIN14("4", 0, true))).toBe(prefixLength);
+            expect(gcpLengthJSON2.lengthOf(IdentifierTypes.GTIN, prefixManager.gtinCreator.create(0, true))).toBe(prefixLength);
+            expect(gcpLengthJSON2.lengthOf(IdentifierTypes.GTIN, prefixManager.gtinCreator.createGTIN14("4", 0, true))).toBe(prefixLength);
 
             if (prefixManager.prefixType !== PrefixTypes.GS18Prefix) {
-                expect(gcpLengthJSON2Source.lengthOf(IdentifierTypes.GLN, prefixManager.glnCreator.create(0, true))).toBe(prefixLength);
-                expect(gcpLengthJSON2Source.lengthOf(IdentifierTypes.SSCC, prefixManager.ssccCreator.create(0, true))).toBe(prefixLength);
-                expect(gcpLengthJSON2Source.lengthOf(IdentifierTypes.GRAI, prefixManager.graiCreator.create(0, true))).toBe(prefixLength);
-                expect(gcpLengthJSON2Source.lengthOf(IdentifierTypes.GRAI, prefixManager.graiCreator.createSerialized(0, "ABCD1234", true))).toBe(prefixLength);
-                expect(gcpLengthJSON2Source.lengthOf(IdentifierTypes.GIAI, prefixManager.giaiCreator.create("EFGH5678"))).toBe(prefixLength);
+                expect(gcpLengthJSON2.lengthOf(IdentifierTypes.GLN, prefixManager.glnCreator.create(0, true))).toBe(prefixLength);
+                expect(gcpLengthJSON2.lengthOf(IdentifierTypes.SSCC, prefixManager.ssccCreator.create(0, true))).toBe(prefixLength);
+                expect(gcpLengthJSON2.lengthOf(IdentifierTypes.GRAI, prefixManager.graiCreator.create(0, true))).toBe(prefixLength);
+                expect(gcpLengthJSON2.lengthOf(IdentifierTypes.GRAI, prefixManager.graiCreator.createSerialized(0, "ABCD1234", true))).toBe(prefixLength);
+                expect(gcpLengthJSON2.lengthOf(IdentifierTypes.GIAI, prefixManager.giaiCreator.create("EFGH5678"))).toBe(prefixLength);
             }
         }
 
-        const gcpLengthJSON = gcpLengthCacheJSON2Source.sourceData;
+        const gcpLengthJSON = gcpLengthCacheJSON2.sourceData;
         const entries = gcpLengthJSON.GCPPrefixFormatList.entry;
 
         for (let i = 0; i < 1000; i++) {
