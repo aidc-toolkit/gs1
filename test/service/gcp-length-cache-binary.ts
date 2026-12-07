@@ -1,4 +1,3 @@
-import type { AppDataStorage } from "@aidc-toolkit/core";
 import { GCPLengthCache, type GCPLengthData, type GCPLengthHeader, isGCPLengthHeader } from "../../src/index.js";
 import { GCPLengthCacheTest } from "./gcp-length-cache-test.js";
 
@@ -9,8 +8,8 @@ export class GCPLengthCacheBinary extends GCPLengthCacheTest {
 
     #gcpLengthHeader!: GCPLengthHeader;
 
-    constructor(appDataStorage: Promise<AppDataStorage>, index: number) {
-        super(appDataStorage);
+    constructor(index: number) {
+        super();
 
         this.#headerPathKey = `${GCPLengthCache.HEADER_STORAGE_KEY}-${index}`;
         this.#dataPathKey = `${GCPLengthCache.DATA_STORAGE_KEY}-${index}`;

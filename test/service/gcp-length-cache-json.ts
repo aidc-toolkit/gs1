@@ -1,4 +1,3 @@
-import type { AppDataStorage } from "@aidc-toolkit/core";
 import { type GCPLengthSourceJSON, isGCPLengthSourceJSON } from "../../src/index.js";
 import { GCPLengthCacheTest } from "./gcp-length-cache-test.js";
 
@@ -7,8 +6,8 @@ export class GCPLengthCacheJSON extends GCPLengthCacheTest {
 
     #gcpLengthSourceJSON!: GCPLengthSourceJSON;
 
-    constructor(appDataStorage: Promise<AppDataStorage>, index: number) {
-        super(appDataStorage);
+    constructor(index: number) {
+        super();
 
         this.#pathKey = `gcpprefixformatlist-${index}`;
     }

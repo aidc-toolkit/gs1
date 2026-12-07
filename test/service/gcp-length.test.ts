@@ -11,8 +11,7 @@ import {
     PrefixValidator,
     RemoteGCPLengthCache
 } from "../../src/index.js";
-
-import { DATA_DIRECTORY } from "./data-directory.js";
+import { DATA_DIRECTORY } from "./app-data-storage.js";
 import { GCPLengthCacheBinary } from "./gcp-length-cache-binary.js";
 import { GCPLengthCacheJSON } from "./gcp-length-cache-json.js";
 
@@ -105,12 +104,10 @@ describe("GS1 Company Prefix length", () => {
     afterAll(rmCache);
 
     test("Load", async () => {
-        const appDataStorage = LocalAppDataStorage.get(DATA_DIRECTORY);
-
-        const gcpLengthCacheJSON1 = new GCPLengthCacheJSON(appDataStorage, 1);
-        const gcpLengthCacheJSON2 = new GCPLengthCacheJSON(appDataStorage, 2);
-        const gcpLengthCacheBinary1 = new GCPLengthCacheBinary(appDataStorage, 1);
-        const gcpLengthCacheBinary2 = new GCPLengthCacheBinary(appDataStorage, 2);
+        const gcpLengthCacheJSON1 = new GCPLengthCacheJSON(1);
+        const gcpLengthCacheJSON2 = new GCPLengthCacheJSON(2);
+        const gcpLengthCacheBinary1 = new GCPLengthCacheBinary(1);
+        const gcpLengthCacheBinary2 = new GCPLengthCacheBinary(2);
 
         let root1: Root | undefined;
         let root2: Root | undefined;
@@ -204,7 +201,7 @@ describe("GS1 Company Prefix length", () => {
             override async update(): Promise<void> {
                 return Promise.resolve();
             }
-        }(LocalAppDataStorage.get(DATA_DIRECTORY), 2);
+        }(2);
 
         const gcpLengthJSON2 = new GCPLength(gcpLengthCacheJSON2);
 
