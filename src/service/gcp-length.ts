@@ -1,4 +1,4 @@
-import { mapIterable, omit, type OrIterable } from "@aidc-toolkit/core";
+import { mapIterable, omit, type OrIterable, Timeout } from "@aidc-toolkit/core";
 import { type IdentifierType, IdentifierTypes } from "../identifier-type.js";
 import { LeaderTypes } from "../leader-type.js";
 import { i18nextGS1T } from "../locale/i18n.js";
@@ -42,6 +42,11 @@ export class GCPLength {
     static readonly #BINARY_BRANCH = 0x0E;
 
     /**
+     * Retry delay in case of load failure.
+     */
+    static readonly #RETRY_DELAY = 10 * 60 * 1000;
+
+    /**
      * GS1 Company Prefix length cache.
      */
     readonly #gcpLengthCache: GCPLengthCache;
@@ -52,12 +57,22 @@ export class GCPLength {
     #root?: Root;
 
     /**
+     * Timeout.
+     */
+    #timeout?: Timeout;
+
+    /**
      * Shared global instance if any.
      */
     static #instance?: GCPLength;
 
     /**
-     * Constructor.
+     * Constructor. No data is loaded in the constructor; client applications are responsible for calling {@linkcode
+     * GCPLength.load} after construction, which will load the data and then set a background timeout to refresh it
+     * periodically.
+     *
+     * An alternative (and preferred) approach is to rely solely on the global instance {@linkcode GCPLength.instance},
+     * which is constructed and loaded via {@linkcode GCPLength.initialize}.
      *
      * @param gcpLengthCache
      * GS1 Company Prefix length cache.
@@ -67,28 +82,27 @@ export class GCPLength {
     }
 
     /**
-     * Initialize the shared global instance. No data is loaded until the instance is accessed using {@linkcode
-     * GCPLength.instance}. Repeated calls will overwrite the shared global instance.
+     * Initialize the shared global instance and load its data. Repeated calls will overwrite the shared global
+     * instance.
      *
      * @param gcpLengthCache
      * GS1 Company Prefix length cache.
      */
-    static initialize(gcpLengthCache: GCPLengthCache): void {
+    static async initialize(gcpLengthCache: GCPLengthCache): Promise<void> {
         this.#instance = new GCPLength(gcpLengthCache);
+
+        await this.#instance.load();
     }
 
     /**
-     * Shared global instance. Every access to this property will call {@linkcode GCPLength.load} to check for cache
-     * expiry, so saving the value is not recommended except for time-limited batch operations.
+     * Shared global instance.
      */
-    static get instance(): Promise<GCPLength> {
-        const instance = this.#instance;
-
-        if (instance === undefined) {
+    static get instance(): GCPLength {
+        if (this.#instance === undefined) {
             throw new RangeError(i18nextGS1T("GCPLength.instanceNotInitialized"));
         }
 
-        return instance.load().then(() => instance);
+        return this.#instance;
     }
 
     /**
@@ -298,8 +312,40 @@ export class GCPLength {
     }
 
     /**
+     * Set the timeout if not already set.
+     *
+     * @param nextCheckDateTime
+     * Next check date/time for initial timeout.
+     */
+    #setTimeout(nextCheckDateTime: Date): void {
+        if (this.#timeout === undefined) {
+            const weakThis = new WeakRef(this);
+
+            const timeout = Timeout.set(() => {
+                // Weak reference allows GCPLength object to go out of scope without timeout hanging on to it.
+                const gcpLength = weakThis.deref();
+
+                if (gcpLength !== undefined) {
+                    gcpLength
+                        .load()
+                        .catch(() => {
+                            // Reset the timer to retry after a short period of time.
+                            timeout.reset(GCPLength.#RETRY_DELAY);
+                        });
+                }
+            }, nextCheckDateTime);
+
+            this.#timeout = timeout;
+        } else {
+            // Reset the timer.
+            this.#timeout.reset(nextCheckDateTime);
+        }
+    }
+
+    /**
      * Load the GS1 Company Prefix length data. If the data has already been loaded, it will be reloaded if the data is
-     * at least a week old, a check for an update was made more than a day ago, and an update is present.
+     * at least a week old, a check for an update was made more than a day ago, and an update is present. If the first
+     * call to this method succeeds, a {@linkcode Timeout} is installed to check periodically for updates.
      */
     async load(): Promise<void> {
         let root: Root | undefined;
@@ -381,7 +427,9 @@ export class GCPLength {
                 await gcpLengthCache.update(nextCheckDateTime, cacheDateTime, cacheData);
             } else {
                 // Next check date/time is tomorrow.
-                await gcpLengthCache.update(tomorrow);
+                nextCheckDateTime = tomorrow;
+
+                await gcpLengthCache.update(nextCheckDateTime);
             }
         }
 
@@ -403,6 +451,8 @@ export class GCPLength {
         if (root !== undefined) {
             this.#root = root;
         }
+
+        this.#setTimeout(nextCheckDateTime);
     }
 
     /**
