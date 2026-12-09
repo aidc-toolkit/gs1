@@ -1,4 +1,5 @@
-import { mapIterable, omit, type OrIterable, Timeout } from "@aidc-toolkit/core";
+import { getLogger, mapIterable, omit, type OrIterable, Timeout } from "@aidc-toolkit/core";
+import type { Logger } from "tslog";
 import { type IdentifierType, IdentifierTypes } from "../identifier-type.js";
 import { LeaderTypes } from "../leader-type.js";
 import { i18nextGS1T } from "../locale/i18n.js";
@@ -52,6 +53,16 @@ export class GCPLength {
     readonly #gcpLengthCache: GCPLengthCache;
 
     /**
+     * If true, update is scheduled automatically.
+     */
+    readonly #autoUpdate: boolean;
+
+    /**
+     * Logger.
+     */
+    readonly #logger: Logger<object>;
+
+    /**
      * GS1 Company Prefix length tree root.
      */
     #root?: Root;
@@ -59,7 +70,7 @@ export class GCPLength {
     /**
      * Timeout.
      */
-    #timeout?: Timeout | undefined;
+    #timeout?: Timeout;
 
     /**
      * Shared global instance if any.
@@ -76,9 +87,19 @@ export class GCPLength {
      *
      * @param gcpLengthCache
      * GS1 Company Prefix length cache.
+     *
+     * @param autoUpdate
+     * If true, update is scheduled automatically.
+     *
+     * @param logger
+     * Logger.
      */
-    constructor(gcpLengthCache: GCPLengthCache) {
+    constructor(gcpLengthCache: GCPLengthCache, autoUpdate = true, logger = getLogger()) {
         this.#gcpLengthCache = gcpLengthCache;
+        this.#autoUpdate = autoUpdate;
+        this.#logger = logger.getSubLogger({
+            name: "GCP Length"
+        });
     }
 
     /**
@@ -89,11 +110,14 @@ export class GCPLength {
      *
      * @param autoUpdate
      * If true, update is scheduled automatically.
+     *
+     * @param logger
+     * Logger.
      */
-    static async initialize(gcpLengthCache: GCPLengthCache, autoUpdate = true): Promise<void> {
-        this.#instance = new GCPLength(gcpLengthCache);
+    static async initialize(gcpLengthCache: GCPLengthCache, autoUpdate = true, logger = getLogger()): Promise<void> {
+        this.#instance = new GCPLength(gcpLengthCache, autoUpdate, logger);
 
-        await this.#instance.load(autoUpdate);
+        await this.#instance.load();
     }
 
     /**
@@ -316,34 +340,81 @@ export class GCPLength {
     /**
      * Load the GS1 Company Prefix length data. If the data has already been loaded, it will be reloaded if the data is
      * at least a week old, a check for an update was made more than a day ago, and an update is present. Regardless of
-     * success or failure, a {@linkcode Timeout} is set or reset to check for updates.
-     *
-     * @param autoUpdate
-     * If true, update is scheduled automatically. If false and update was previously scheduled, it is cancelled.
+     * success or failure, a {@linkcode Timeout} is set or reset to check for updates if auto-update was specified in
+     * the constructor.
      */
-    async load(autoUpdate = true): Promise<void> {
+    async load(): Promise<void> {
+        const gcpLengthCache = this.#gcpLengthCache;
+        const logger = this.#logger;
+
+        /**
+         * Log a date/time element.
+         *
+         * @param type
+         * Element type.
+         *
+         * @param dateTime
+         * Date/time element.
+         */
+        function logDateTime(type: string, dateTime: Date | undefined): void {
+            logger.info(`${type} date/time is ${dateTime?.toISOString()}`);
+        }
+
+        let [nextCheckDateTime, cacheDateTime] = await Promise.all([
+            gcpLengthCache.nextCheckDateTime,
+            gcpLengthCache.cacheDateTime
+        ]).then(async ([nextCheckDateTime, cacheDateTime]) => {
+            // Root is undefined if this is the first load or retrying after initial failure.
+            if (this.#root === undefined && cacheDateTime !== undefined) {
+                const cacheData = await gcpLengthCache.cacheData;
+
+                const childNodes: Array<Node | undefined> = [];
+
+                GCPLength.#fromBinary(cacheData.data, childNodes, 0);
+
+                this.#root = {
+                    ...omit(cacheData, "data"),
+                    childNodes
+                };
+
+                logger.info("Loaded from cache");
+            }
+
+            return [nextCheckDateTime, cacheDateTime];
+        }).catch((e: unknown) => {
+            logger.error("Error loading from cache", e);
+
+            // Setting next check date/time and cache date/time to undefined will force reload from source.
+            return [undefined, undefined];
+        });
+
+        logDateTime("Next check", nextCheckDateTime);
+        logDateTime("Cache", cacheDateTime);
+
         let timeoutAfterOrAt: number | Date = GCPLength.#RETRY_DELAY;
 
         try {
-            let root: Root | undefined;
-
-            const gcpLengthCache = this.#gcpLengthCache;
-
-            let nextCheckDateTime = await gcpLengthCache.nextCheckDateTime;
-            let cacheDateTime = await gcpLengthCache.cacheDateTime;
-
             const now = new Date();
-            const tomorrow = GCPLength.#addDays(now, 1);
 
             if (nextCheckDateTime === undefined || nextCheckDateTime.getTime() <= now.getTime()) {
                 const sourceDateTime = await gcpLengthCache.sourceDateTime;
 
+                logDateTime("Source", sourceDateTime);
+
+                const tomorrow = GCPLength.#addDays(now, 1);
+
                 if (cacheDateTime === undefined || cacheDateTime.getTime() < sourceDateTime.getTime()) {
+                    logger.info("Source has been updated");
+
+                    let root: Root;
+
                     const sourceData = await gcpLengthCache.sourceData;
 
                     let cacheData: GCPLengthData;
 
                     if (isGCPLengthData(sourceData)) {
+                        logger.debug("Source data is native");
+
                         const childNodes: Array<Node | undefined> = [];
 
                         GCPLength.#fromBinary(sourceData.data, childNodes, 0);
@@ -356,6 +427,8 @@ export class GCPLength {
 
                         cacheData = sourceData;
                     } else {
+                        logger.debug("Source data is JSON");
+
                         const interimRoot: InterimBranch = {
                             childNodes: []
                         };
@@ -365,6 +438,8 @@ export class GCPLength {
                         for (const entry of sourceData.GCPPrefixFormatList.entry) {
                             branchesAdded += GCPLength.#addEntry(interimRoot, entry.prefix, entry.gcpLength);
                         }
+
+                        logger.debug(`Total number of branches added is ${branchesAdded}`);
 
                         root = {
                             dateTime: new Date(sourceData.GCPPrefixFormatList.date),
@@ -393,6 +468,8 @@ export class GCPLength {
                         };
                     }
 
+                    this.#root = root;
+
                     // Next check date/time is a week from source date/time or tomorrow, whichever is later.
                     nextCheckDateTime = GCPLength.#addDays(sourceDateTime, 7);
                     if (nextCheckDateTime.getTime() < tomorrow.getTime()) {
@@ -403,36 +480,25 @@ export class GCPLength {
 
                     await gcpLengthCache.update(nextCheckDateTime, cacheDateTime, cacheData);
                 } else {
+                    logger.info("Cache is up to date");
+
                     // Next check date/time is tomorrow.
                     nextCheckDateTime = tomorrow;
 
                     await gcpLengthCache.update(nextCheckDateTime);
                 }
-            }
 
-            // Root is undefined if cache data is still valid or retrying after prior failure.
-            if (root === undefined && cacheDateTime !== undefined) {
-                const cacheData = await gcpLengthCache.cacheData;
-
-                const childNodes: Array<Node | undefined> = [];
-
-                GCPLength.#fromBinary(cacheData.data, childNodes, 0);
-
-                root = {
-                    ...omit(cacheData, "data"),
-                    childNodes
-                };
-            }
-
-            // Update root only if actually updated.
-            if (root !== undefined) {
-                this.#root = root;
+                logDateTime("Updated next check", nextCheckDateTime);
             }
 
             // Load successful; set timeout per update logic.
             timeoutAfterOrAt = nextCheckDateTime;
+        } catch (e: unknown) {
+            logger.error("Error loading source data", e);
+
+            throw e;
         } finally {
-            if (autoUpdate) {
+            if (this.#autoUpdate) {
                 if (this.#timeout === undefined) {
                     const weakThis = new WeakRef(this);
 
@@ -442,7 +508,7 @@ export class GCPLength {
 
                         if (gcpLength !== undefined) {
                             gcpLength.load().catch(() => {
-                                // Do nothing.
+                                // Do nothing; error is logged elsewhere.
                             });
                         }
                     }, timeoutAfterOrAt);
@@ -450,9 +516,6 @@ export class GCPLength {
                     // Reset the timeout.
                     this.#timeout.reset(timeoutAfterOrAt);
                 }
-            } else if (this.#timeout !== undefined) {
-                this.#timeout.clear();
-                this.#timeout = undefined;
             }
         }
     }
@@ -486,6 +549,7 @@ export class GCPLength {
     lengthOf(identifierType: IdentifierType, identifiers: Iterable<string>): Iterable<number>;
 
     lengthOf(identifierType: IdentifierType, identifierOrIdentifiers: OrIterable<string>): OrIterable<number> {
+        const logger = this.#logger;
         const root = this.root;
 
         /**
@@ -511,6 +575,8 @@ export class GCPLength {
                 identifierPrefix = !isNumericIdentifierValidator(identifierValidator) || identifierValidator.leaderType !== LeaderTypes.ExtensionDigit ? identifier : identifier.substring(1);
             }
 
+            logger.trace(() => `Identifier ${identifier} normalized to ${identifierPrefix}`);
+
             let node: Node | undefined = root;
 
             let digitIndex = 0;
@@ -519,6 +585,8 @@ export class GCPLength {
             while (node !== undefined && !isLeaf(node)) {
                 node = node.childNodes[Number(identifierPrefix.charAt(digitIndex++))];
             }
+
+            logger.trace(() => `Leaf ${node !== undefined ? "" : "not "}found after ${digitIndex} characters`);
 
             return node?.length ?? -1;
         }
