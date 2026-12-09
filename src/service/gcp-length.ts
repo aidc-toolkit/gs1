@@ -42,9 +42,9 @@ export class GCPLength {
     static readonly #BINARY_BRANCH = 0x0E;
 
     /**
-     * Retry delay in case of load failure.
+     * Retry delay in case of load failure (one hour).
      */
-    static readonly #RETRY_DELAY = 10 * 60 * 1000;
+    static readonly #RETRY_DELAY = 60 * 60 * 1000;
 
     /**
      * GS1 Company Prefix length cache.
@@ -59,7 +59,7 @@ export class GCPLength {
     /**
      * Timeout.
      */
-    #timeout?: Timeout;
+    #timeout?: Timeout | undefined;
 
     /**
      * Shared global instance if any.
@@ -82,16 +82,18 @@ export class GCPLength {
     }
 
     /**
-     * Initialize the shared global instance and load its data. Repeated calls will overwrite the shared global
-     * instance.
+     * Initialize the shared global instance and load its data. Repeated calls reassign the shared global instance.
      *
      * @param gcpLengthCache
      * GS1 Company Prefix length cache.
+     *
+     * @param autoUpdate
+     * If true, update is scheduled automatically.
      */
-    static async initialize(gcpLengthCache: GCPLengthCache): Promise<void> {
+    static async initialize(gcpLengthCache: GCPLengthCache, autoUpdate = true): Promise<void> {
         this.#instance = new GCPLength(gcpLengthCache);
 
-        await this.#instance.load();
+        await this.#instance.load(autoUpdate);
     }
 
     /**
@@ -312,147 +314,147 @@ export class GCPLength {
     }
 
     /**
-     * Set the timeout if not already set.
-     *
-     * @param nextCheckDateTime
-     * Next check date/time for initial timeout.
-     */
-    #setTimeout(nextCheckDateTime: Date): void {
-        if (this.#timeout === undefined) {
-            const weakThis = new WeakRef(this);
-
-            const timeout = Timeout.set(() => {
-                // Weak reference allows GCPLength object to go out of scope without timeout hanging on to it.
-                const gcpLength = weakThis.deref();
-
-                if (gcpLength !== undefined) {
-                    gcpLength
-                        .load()
-                        .catch(() => {
-                            // Reset the timer to retry after a short period of time.
-                            timeout.reset(GCPLength.#RETRY_DELAY);
-                        });
-                }
-            }, nextCheckDateTime);
-
-            this.#timeout = timeout;
-        } else {
-            // Reset the timer.
-            this.#timeout.reset(nextCheckDateTime);
-        }
-    }
-
-    /**
      * Load the GS1 Company Prefix length data. If the data has already been loaded, it will be reloaded if the data is
-     * at least a week old, a check for an update was made more than a day ago, and an update is present. If the first
-     * call to this method succeeds, a {@linkcode Timeout} is installed to check periodically for updates.
+     * at least a week old, a check for an update was made more than a day ago, and an update is present. Regardless of
+     * success or failure, a {@linkcode Timeout} is set or reset to check for updates.
+     *
+     * @param autoUpdate
+     * If true, update is scheduled automatically. If false and update was previously scheduled, it is cancelled.
      */
-    async load(): Promise<void> {
-        let root: Root | undefined;
+    async load(autoUpdate = true): Promise<void> {
+        let timeoutAfterOrAt: number | Date = GCPLength.#RETRY_DELAY;
 
-        const gcpLengthCache = this.#gcpLengthCache;
+        try {
+            let root: Root | undefined;
 
-        let nextCheckDateTime = await gcpLengthCache.nextCheckDateTime;
-        let cacheDateTime = await gcpLengthCache.cacheDateTime;
+            const gcpLengthCache = this.#gcpLengthCache;
 
-        const now = new Date();
-        const tomorrow = GCPLength.#addDays(now, 1);
+            let nextCheckDateTime = await gcpLengthCache.nextCheckDateTime;
+            let cacheDateTime = await gcpLengthCache.cacheDateTime;
 
-        if (nextCheckDateTime === undefined || nextCheckDateTime.getTime() <= now.getTime()) {
-            const sourceDateTime = await gcpLengthCache.sourceDateTime;
+            const now = new Date();
+            const tomorrow = GCPLength.#addDays(now, 1);
 
-            if (cacheDateTime === undefined || cacheDateTime.getTime() < sourceDateTime.getTime()) {
-                const sourceData = await gcpLengthCache.sourceData;
+            if (nextCheckDateTime === undefined || nextCheckDateTime.getTime() <= now.getTime()) {
+                const sourceDateTime = await gcpLengthCache.sourceDateTime;
 
-                let cacheData: GCPLengthData;
+                if (cacheDateTime === undefined || cacheDateTime.getTime() < sourceDateTime.getTime()) {
+                    const sourceData = await gcpLengthCache.sourceData;
 
-                if (isGCPLengthData(sourceData)) {
-                    const childNodes: Array<Node | undefined> = [];
+                    let cacheData: GCPLengthData;
 
-                    GCPLength.#fromBinary(sourceData.data, childNodes, 0);
+                    if (isGCPLengthData(sourceData)) {
+                        const childNodes: Array<Node | undefined> = [];
 
-                    root = {
-                        dateTime: sourceData.dateTime,
-                        disclaimer: sourceData.disclaimer,
-                        childNodes
-                    };
+                        GCPLength.#fromBinary(sourceData.data, childNodes, 0);
 
-                    cacheData = sourceData;
-                } else {
-                    const interimRoot: InterimBranch = {
-                        childNodes: []
-                    };
+                        root = {
+                            dateTime: sourceData.dateTime,
+                            disclaimer: sourceData.disclaimer,
+                            childNodes
+                        };
 
-                    let branchesAdded = 1;
+                        cacheData = sourceData;
+                    } else {
+                        const interimRoot: InterimBranch = {
+                            childNodes: []
+                        };
 
-                    for (const entry of sourceData.GCPPrefixFormatList.entry) {
-                        branchesAdded += GCPLength.#addEntry(interimRoot, entry.prefix, entry.gcpLength);
+                        let branchesAdded = 1;
+
+                        for (const entry of sourceData.GCPPrefixFormatList.entry) {
+                            branchesAdded += GCPLength.#addEntry(interimRoot, entry.prefix, entry.gcpLength);
+                        }
+
+                        root = {
+                            dateTime: new Date(sourceData.GCPPrefixFormatList.date),
+                            // Join disclaimer as a single string.
+                            disclaimer: `${sourceData._disclaimer.reduce<string[]>((lines, line) => {
+                                if (lines.length === 0 || lines[lines.length - 1] === "" || line === "") {
+                                    lines.push(line);
+                                } else {
+                                    // Lines are part of the same paragraph.
+                                    lines.push(`${lines.pop()} ${line}`);
+                                }
+
+                                return lines;
+                            }, []).join("\n")}\n`,
+                            ...interimRoot
+                        };
+
+                        // Each branch has ten (some possibly undefined) entries, two per byte.
+                        const data = new Uint8Array(branchesAdded * 5);
+
+                        GCPLength.#toBinary(data, root, 0);
+
+                        cacheData = {
+                            ...omit(root, "childNodes"),
+                            data
+                        };
                     }
 
-                    root = {
-                        dateTime: new Date(sourceData.GCPPrefixFormatList.date),
-                        // Join disclaimer as a single string.
-                        disclaimer: `${sourceData._disclaimer.reduce<string[]>((lines, line) => {
-                            if (lines.length === 0 || lines[lines.length - 1] === "" || line === "") {
-                                lines.push(line);
-                            } else {
-                                // Lines are part of the same paragraph.
-                                lines.push(`${lines.pop()} ${line}`);
-                            }
+                    // Next check date/time is a week from source date/time or tomorrow, whichever is later.
+                    nextCheckDateTime = GCPLength.#addDays(sourceDateTime, 7);
+                    if (nextCheckDateTime.getTime() < tomorrow.getTime()) {
+                        nextCheckDateTime = tomorrow;
+                    }
 
-                            return lines;
-                        }, []).join("\n")}\n`,
-                        ...interimRoot
-                    };
+                    cacheDateTime = sourceDateTime;
 
-                    // Each branch has ten (some possibly undefined) entries, two per byte.
-                    const data = new Uint8Array(branchesAdded * 5);
-
-                    GCPLength.#toBinary(data, root, 0);
-
-                    cacheData = {
-                        ...omit(root, "childNodes"),
-                        data
-                    };
-                }
-
-                // Next check date/time is a week from source date/time or tomorrow, whichever is later.
-                nextCheckDateTime = GCPLength.#addDays(sourceDateTime, 7);
-                if (nextCheckDateTime.getTime() < tomorrow.getTime()) {
+                    await gcpLengthCache.update(nextCheckDateTime, cacheDateTime, cacheData);
+                } else {
+                    // Next check date/time is tomorrow.
                     nextCheckDateTime = tomorrow;
+
+                    await gcpLengthCache.update(nextCheckDateTime);
                 }
+            }
 
-                cacheDateTime = sourceDateTime;
+            // Root is undefined if cache data is still valid or retrying after prior failure.
+            if (root === undefined && cacheDateTime !== undefined) {
+                const cacheData = await gcpLengthCache.cacheData;
 
-                await gcpLengthCache.update(nextCheckDateTime, cacheDateTime, cacheData);
-            } else {
-                // Next check date/time is tomorrow.
-                nextCheckDateTime = tomorrow;
+                const childNodes: Array<Node | undefined> = [];
 
-                await gcpLengthCache.update(nextCheckDateTime);
+                GCPLength.#fromBinary(cacheData.data, childNodes, 0);
+
+                root = {
+                    ...omit(cacheData, "data"),
+                    childNodes
+                };
+            }
+
+            // Update root only if actually updated.
+            if (root !== undefined) {
+                this.#root = root;
+            }
+
+            // Load successful; set timeout per update logic.
+            timeoutAfterOrAt = nextCheckDateTime;
+        } finally {
+            if (autoUpdate) {
+                if (this.#timeout === undefined) {
+                    const weakThis = new WeakRef(this);
+
+                    this.#timeout = Timeout.set(() => {
+                        // Weak reference allows GCPLength object to go out of scope without timeout hanging on to it.
+                        const gcpLength = weakThis.deref();
+
+                        if (gcpLength !== undefined) {
+                            gcpLength.load().catch(() => {
+                                // Do nothing.
+                            });
+                        }
+                    }, timeoutAfterOrAt);
+                } else {
+                    // Reset the timeout.
+                    this.#timeout.reset(timeoutAfterOrAt);
+                }
+            } else if (this.#timeout !== undefined) {
+                this.#timeout.clear();
+                this.#timeout = undefined;
             }
         }
-
-        // Root is undefined if cache data is still valid or retrying after prior failure.
-        if (root === undefined && cacheDateTime !== undefined) {
-            const cacheData = await gcpLengthCache.cacheData;
-
-            const childNodes: Array<Node | undefined> = [];
-
-            GCPLength.#fromBinary(cacheData.data, childNodes, 0);
-
-            root = {
-                ...omit(cacheData, "data"),
-                childNodes
-            };
-        }
-
-        // Update root only if successful.
-        if (root !== undefined) {
-            this.#root = root;
-        }
-
-        this.#setTimeout(nextCheckDateTime);
     }
 
     /**
